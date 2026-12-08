@@ -1,0 +1,153 @@
+.landing-hero.landing-dsa {
+  background: radial-gradient(ellipse at 72% 30%, color-mix(in srgb, var(--glow) 70%, var(--bg)), transparent 65%), var(--bg);
+}
+
+.landing-dsa .landing-hero-layout {
+  grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr);
+  gap: clamp(24px, 4vw, 72px);
+  padding-block: clamp(28px, 5vw, 72px);
+}
+
+.landing-dsa .landing-intro h1 { max-width: 13ch; text-wrap: initial; }
+
+.knot { margin: 0; min-width: 0; }
+.knot-stage {
+  --sky-top: #b6c9f4;
+  --sky-bottom: #fae0d2;
+  --moon: #fff2ce;
+  --ridge: #b8b6d8;
+  --ridge-near: #aaaacb;
+  --cloud: #fff3ec;
+  --constellation: #756b9d;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--sky-bottom);
+}
+:root[data-theme=dark] .knot-stage {
+  --sky-top: var(--bg);
+  --sky-bottom: var(--bg);
+  --moon: #fce4b7;
+  --ridge: #181818;
+  --ridge-near: #262626;
+  --cloud: #c5b9e7;
+  --constellation: #d5cef6;
+}
+.knot-stage svg { display: block; width: 100%; height: auto; }
+.knot-sky-top { stop-color: var(--sky-top); }
+.knot-sky-bottom { stop-color: var(--sky-bottom); }
+.knot-moon { fill: var(--moon); }
+.knot-ridge { fill: var(--ridge); }
+.knot-ridge-near { fill: var(--ridge-near); }
+.knot-cloud { fill: none; stroke: var(--cloud); stroke-opacity: .64; stroke-width: 3; stroke-linecap: round; }
+.knot-route { fill: var(--constellation); opacity: .71; }
+.knot-route path { fill: none; stroke: var(--constellation); stroke-dasharray: 3 7; stroke-linecap: round; stroke-width: 2; }
+.knot-sparkles { stroke: var(--moon); stroke-width: 2; }
+.knot-island { animation: knot-drift 2s ease-in-out 2 alternate; }
+.knot-island-far { animation-delay: -.7s; }
+@keyframes knot-drift { to { transform: translateY(-5px); } }
+.knot-rope, .knot-rope-stitch {
+  fill: none;
+  stroke: #825733;
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.knot-rope-stitch { stroke: #e7b77a; stroke-width: 2; stroke-dasharray: 3 4; }
+.knot-team, .knot-step, .knot-scarf, .knot-eyes, .knot-mouth, .knot-head { transform-box: fill-box; }
+.knot-scarf { transform-origin: left bottom; }
+.knot-step { transform-origin: top center; }
+.knot-head { transform-origin: center bottom; }
+.knot-eyes, .knot-mouth { transform-origin: center; }
+.knot-mouth { opacity: 0; }
+.knot-stage.is-pulling .knot-team { animation: knot-arrive 1.65s cubic-bezier(.25,.68,.28,1) both; }
+.knot-stage.is-pulling .knot-scarf { animation: knot-sway .46s ease-in-out 3 alternate; }
+.knot-stage.is-pulling .knot-step { animation: knot-walk .4s ease-in-out 4; }
+.knot-stage.is-pulling .knot-step-back { animation-direction: reverse; }
+.knot-stage.is-pulling .knot-head { animation: knot-nod .55s ease-in-out 3; }
+.knot-stage.is-pulling .knot-eyes { animation: knot-blink .19s 1.45s ease-in-out; }
+.knot-stage.is-speaking .knot-mouth { opacity: 1; animation: knot-talk .24s ease-in-out infinite alternate; }
+.knot-stage.is-speaking .knot-head { animation: knot-nod .9s ease-in-out infinite; }
+
+@keyframes knot-arrive { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@keyframes knot-sway { 50% { transform: rotate(-8deg); } }
+@keyframes knot-walk { 25% { transform: rotate(12deg) translateY(-6px); } 75% { transform: rotate(-12deg); } }
+@keyframes knot-nod { 50% { transform: rotate(-4deg); } }
+@keyframes knot-blink { 50% { transform: scaleY(.12); } }
+@keyframes knot-talk { from { transform: scaleY(.25); } to { transform: scaleY(1); } }
+
+.knot-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px 0 0;
+}
+.knot-caption > span { display: grid; }
+.knot-caption small { color: var(--muted); font-size: var(--type-label); }
+.knot-actions { display: flex; gap: 8px; }
+.knot-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--control-border);
+  border-radius: 8px;
+  color: var(--text);
+  background: var(--surface);
+  font: 600 var(--type-control)/var(--leading-control) var(--font-ui);
+  cursor: pointer;
+}
+.knot-control:hover { border-color: var(--blue); background: var(--subtle); }
+.knot-control svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linejoin: round; stroke-linecap: round; }
+.knot-transcript {
+  margin-top: 12px;
+  padding-inline-start: 12px;
+  border-inline-start: 2px solid var(--blue);
+  color: var(--muted);
+}
+.knot-status { margin-top: 8px; font-size: var(--type-compact); }
+.knot-status:empty { display: none; }
+
+.landing-sort {
+  display: grid;
+  grid-template-columns: minmax(0,.88fr) minmax(0,1.12fr);
+  gap: 16px clamp(24px,4vw,72px);
+  align-items: center;
+  padding-block: 32px;
+  scroll-margin-top: 96px;
+}
+.landing-sort h2 { font-size: var(--type-title); line-height: var(--leading-title); }
+.landing-sort h2 + p { margin-top: 6px; color: var(--muted); }
+.landing-sort-demo { min-width: 0; padding: clamp(12px, 2vw, 24px); border: 1px solid var(--border); border-radius: 16px; background: var(--surface); }
+.sort-values { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.sort-values li {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--subtle);
+  color: var(--text);
+  font: 650 1.1rem/1 var(--font-code);
+}
+.sort-values .is-sorted { color: var(--green); border-color: var(--green); }
+.sort-values .is-current { color: var(--on-accent); border-color: var(--blue); background: var(--blue); }
+.sort-message { margin-block: 12px; min-block-size: 2lh; }
+.sort-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.sort-actions span { color: var(--muted); font-size: var(--type-label); }
+.sort-actions button:disabled { opacity: .55; cursor: default; }
+.landing-repair { max-width: 740px; padding-block: 24px; }
+@media (min-width: 1050px) {
+  .landing .landing-path-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+@media (max-width: 760px) {
+  .landing-dsa .landing-hero-layout, .landing-sort { grid-template-columns: minmax(0,1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .knot-island, .knot-stage.is-pulling *, .knot-stage.is-speaking * { animation: none; }
+  .knot-replay { display: none; }
+}

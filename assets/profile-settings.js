@@ -2,7 +2,7 @@ const profileSections = [
   ['identity','Identity','Photo, name and username','person'],
   ['personal','Personal details','Contact and regional preferences','globe'],
   ['professional','Education & career','Background, target role and technical skills','work'],
-  ['career','Links & evidence','Portfolio, LinkedIn and résumé','target'],
+  ['career','Personal links','Portfolio, LinkedIn and résumé','target'],
   ['privacy','Privacy','Profile visibility and connections','lock'],
 ];
 const settingsIcons = {
@@ -76,15 +76,15 @@ function fieldsFor(tab,ui) {
   return `<div class="visibility-options">
     ${check(ui,'Show my photo', 'showPhoto')}${check(ui,'Show country or region', 'showCountry')}
     ${check(ui,'Show education and work details', 'showProfessional')}${check(ui,'Show career preferences and links', 'showCareer')}
-    </div><p class="settings-note">${settingsIcon('lock')} This profile is stored in this browser. These settings control what appears in your profile showcase on this device.</p>
-    <a href="/profile#connections" class="button secondary small">Manage connected platforms</a>`;
+    </div><p class="settings-note">${settingsIcon('lock')} This profile is stored in this browser. Your existing profile preferences are kept on this device.</p>
+`;
 }
 function settingsView(user,ui) {
   const template = {...ui,user};
-  return `<div class="wrap page profile-settings"><a href="/profile" class="settings-back">← Back to my profile</a>
-    <div class="settings-title"><h1>Profile settings</h1><p>Update the details you want to showcase.</p></div>
+  return `<div class="wrap page profile-settings"><a href="/home" class="settings-back">← Back to Home</a>
+    <div class="settings-title"><h1>Profile settings</h1><p>Manage your profile and preferences on this device.</p></div>
     <div class="settings-layout"><aside class="panel settings-sidebar">
-    <div class="settings-identity">${profilePortrait(user,ui)}<div><strong id="settings-name">${ui.html(user.name || 'Your profile')}</strong><p id="settings-handle">${ui.html(user.username ? '@'+user.username : 'Skill Passport')}</p></div></div>
+    <div class="settings-identity">${profilePortrait(user,ui)}<div><strong id="settings-name">${ui.html(user.name || 'Your profile')}</strong><p id="settings-handle">${ui.html(user.username ? '@'+user.username : 'Local profile')}</p></div></div>
     <nav aria-label="Profile settings">${profileSections.map(([key,label,description,icon],index) => `<button type="button" data-settings-section="${key}" aria-controls="settings-${key}" ${index === 0 ? 'aria-current="true"' : ''}>${settingsIcon(icon)}<span><strong>${label}</strong><small>${description}</small></span></button>`).join('')}</nav>
     </aside><div class="settings-forms">${profileSections.map(([key,label,description],index) => `<section class="panel settings-card" id="settings-${key}" aria-labelledby="heading-${key}" ${index === 0 ? '' : 'hidden'}>
     <header><h2 id="heading-${key}">${label}</h2><p>${description}</p></header>
@@ -244,11 +244,12 @@ export function openProfileSettings(main,state,ui,save) {
       feedback.textContent = 'Browser storage is unavailable. Your changes could not be saved.';
       return;
     }
+    window.dispatchEvent(new Event('place-profile'));
     feedback.textContent = 'Changes saved.';
     if (form.dataset.section === 'identity') {
       identity.querySelector('.avatar').outerHTML = profilePortrait(state.profile,ui);
       main.querySelector('#settings-name').textContent = state.profile.name;
-      main.querySelector('#settings-handle').textContent = state.profile.username ? '@'+state.profile.username : 'Skill Passport';
+      main.querySelector('#settings-handle').textContent = state.profile.username ? '@'+state.profile.username : 'Local profile';
       photoStatus.textContent = '';
     }
   };

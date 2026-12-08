@@ -12,14 +12,14 @@
   min-height:calc(100vh - 120px);
 }
 :root[data-theme=dark] .placement-page {
-  --placement-canvas:#0d1117;
-  --placement-blue:#a8c7fa;
-  --placement-selected:#223653;
+  --placement-canvas:var(--bg);
+  --placement-blue:var(--blue);
+  --placement-selected:var(--subtle);
   --placement-mint:#193c30;
   --placement-amber:#443419;
-  --placement-edge:#344154;
-  background:radial-gradient(ellipse 60% 430px at 8% 0,#15243a,transparent),
-    radial-gradient(ellipse 40% 340px at 100% 0,#142b28,transparent),var(--placement-canvas);
+  --placement-edge:var(--border);
+  background:var(--placement-canvas);
+
 }
 .placement-wrap { padding-block:clamp(32px,5vw,68px) var(--space-16); }
 .placement-intro { display:flex; justify-content:space-between; align-items:end; flex-wrap:wrap; gap:var(--space-6); margin-bottom:var(--space-8); }

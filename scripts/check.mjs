@@ -2,7 +2,7 @@ import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 
-const ignored = new Set(['node_modules','generated','.git']);
+const ignored = new Set(['node_modules','generated','.git','.netlify','netlify-dist','dist']);
 
 function check(root) {
   for (const entry of readdirSync(root,{withFileTypes:true})) {

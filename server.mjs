@@ -1,25 +1,56 @@
 import { createServer } from 'node:http';
+import { Readable } from 'node:stream';
+import { PASTE_SIGNAL_PATH, reviewPasteRequest } from './integrity/paste-request.mjs';
 import { readFile } from 'node:fs/promises';
 import { catalogBySlug, fallbackCatalog } from './judge/public-catalog.mjs';
 import { handlePlacementFeed } from './placement-feed.mjs';
 import { handleEvidence } from './evidence/connectors.mjs';
 
-const pages = new Set(['/', '/learn', '/practice', '/placements', '/marketplace', '/proof', '/proof/demo', '/profile', '/profile/edit']);
+const pages = new Set(['/landing', '/visualize', '/learn', '/placements', '/marketplace', '/profile/edit']);
 const assets = new Map([
   ['/assets/app.js', 'text/javascript'],
+  ['/assets/dsa-notes.js', 'text/javascript'],
+  ['/assets/visual-engine.js', 'text/javascript'],
+  ['/assets/visual-lessons.js', 'text/javascript'],
+  ['/assets/visual-foundations.js', 'text/javascript'],
+  ['/assets/visual-generator.js', 'text/javascript'],
+  ['/assets/visual-formats.js', 'text/javascript'],
+  ['/assets/viz-style-midnight.png', 'image/png'],
+  ['/assets/viz-style-blueprint.png', 'image/png'],
+  ['/assets/viz-style-notebook.png', 'image/png'],
+  ['/assets/viz-style-arcade.png', 'image/png'],
+  ['/assets/visual-scenarios.js', 'text/javascript'],
+  ['/assets/visual-code.js', 'text/javascript'],
+  ['/assets/visual-registry.js', 'text/javascript'],
+  ['/assets/visual-workspace.js', 'text/javascript'],
+  ['/assets/visual-workspace.css', 'text/css'],
+  ['/assets/mascot.js', 'text/javascript'],
+  ['/assets/knot-scene.js', 'text/javascript'],
+  ['/assets/mascot.css', 'text/css'],
+  ['/assets/sort-preview.js', 'text/javascript'],
+  ['/assets/binary-round.js', 'text/javascript'],
+  ['/assets/binary-replay.js', 'text/javascript'],
+  ['/assets/knot-intro.mp3', 'audio/mpeg'],
   ['/assets/data.js', 'text/javascript'],
   ['/assets/placement.js', 'text/javascript'],
   ['/assets/placement-data.js', 'text/javascript'],
   ['/assets/placement.css', 'text/css'],
   ['/assets/site.css', 'text/css'],
+  ['/assets/glass-navigation.css', 'text/css'],
+  ['/assets/glass-navigation.js', 'text/javascript'],
+  ['/assets/glass-home.js', 'text/javascript'],
   ['/assets/tokens.css', 'text/css'],
   ['/assets/theme.js', 'text/javascript'],
   ['/assets/profile.js', 'text/javascript'],
   ['/assets/live-progress.js', 'text/javascript'],
   ['/assets/study-plan.js', 'text/javascript'],
   ['/assets/practice-state.js', 'text/javascript'],
+  ['/assets/profile-menu.js', 'text/javascript'],
+  ['/assets/profile-menu.css', 'text/css'],
+  ['/assets/sky-toggle.css', 'text/css'],
   ['/assets/profile-settings.js', 'text/javascript'],
   ['/assets/mark.svg', 'image/svg+xml'],
+  ['/assets/place-ai-logo.png', 'image/png'],
   ['/assets/qr.js', 'text/javascript'],
 ]);
 const port = Number(process.env.PORT ?? 4173);
@@ -27,10 +58,44 @@ const host = process.env.HOST ?? '127.0.0.1';
 const api = process.env.DATABASE_URL ? await import('./judge/api.mjs') : null;
 const arenaPage = /^\/arena(?:\/(?:decode|solve|contests)|\/problems\/[^/]+(?:\/editorial)?|\/contests\/[a-z0-9-]+)?$/;
 const vendorPath = /^\/vendor\/[a-zA-Z0-9_@.-]+(?:\/[a-zA-Z0-9_@.-]+)*$/;
-const types = { js:'text/javascript',css:'text/css',woff2:'font/woff2',ttf:'font/ttf',json:'application/json' };
+const types = { js:'text/javascript',css:'text/css',woff2:'font/woff2',ttf:'font/ttf',json:'application/json',gz:'application/gzip',txt:'text/plain' };
 
 createServer(async (req, res) => {
   const path = (req.url ?? '/').split('?')[0].replace(/\/$/, '') || '/';
+  if(path===PASTE_SIGNAL_PATH){
+    let result;
+    try{
+      const forwarded=req.headers['x-forwarded-proto'];
+      const protocol=forwarded==='https'||req.socket.encrypted?'https':'http';
+      const headers=new Headers();
+      for(const [name,value] of Object.entries(req.headers))if(typeof value==='string')headers.set(name,value);
+      const init={method:req.method,headers};
+      if(req.method==='POST')Object.assign(init,{body:Readable.toWeb(req),duplex:'half'});
+      result=await reviewPasteRequest(new Request(protocol+'://'+(req.headers.host||'localhost')+PASTE_SIGNAL_PATH,init));
+    }catch{
+      result=Response.json({error:'Invalid request.'},{status:400});
+    }
+    res.writeHead(result.status,Object.fromEntries(result.headers));
+    return res.end(await result.text());
+  }
+  const homeBundle = path.match(/^\/home\/assets\/([A-Za-z0-9_-]+\.(?:js|css|woff2))$/)?.[1];
+  if (path === '/' || path === '/home' || homeBundle) {
+    const asset = homeBundle ? 'assets/' + homeBundle : 'index.html';
+    try {
+      const body = await readFile(new URL('homepage-template/dist/' + asset, import.meta.url));
+      res.writeHead(200, {
+        'Content-Type': (homeBundle ? types[homeBundle.split('.').pop()] : 'text/html') + '; charset=utf-8',
+        'Cache-Control': homeBundle ? 'public, max-age=31536000, immutable' : 'no-store',
+        'X-Content-Type-Options': 'nosniff',
+        'Referrer-Policy': 'no-referrer',
+        'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://kedhar-components.pages.dev; font-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+      });
+      return res.end(body);
+    } catch {
+      res.writeHead(homeBundle ? 404 : 503, {'Content-Type':'text/plain; charset=utf-8'});
+      return res.end(homeBundle ? 'Homepage asset not found' : 'Homepage template has not been built. See docs/DSA-ARCADE.md.');
+    }
+  }
   if (path === '/api/placement/roles') return handlePlacementFeed(req,res);
   if (path.startsWith('/api/evidence/') && path !== '/api/evidence/arena') return handleEvidence(req,res,path);
   if (path.startsWith('/api/')) {
@@ -43,11 +108,18 @@ createServer(async (req, res) => {
     res.writeHead(503, { 'Content-Type':'application/json' });
     return res.end(JSON.stringify({error:'Start Docker Compose to connect the coding arena and judge.'}));
   }
-  const alias = path.match(/^\/decode(?:\/([a-z0-9-]+)(\/editorial)?)?$/);
-  if (alias || path === '/skill-passport') {
-    const to = !alias ? '/profile' : !alias[1] ? '/arena/decode'
-      : '/arena/problems/'+(alias[1].startsWith('decode-') ? alias[1] : 'decode-'+alias[1])+(alias[2] ?? '');
-    res.writeHead(308,{Location:to+new URL(req.url,'http://localhost').search});
+  // Keep legacy bookmarks useful without serving retired feature pages.
+  let replacement;
+  if (['/profile','/proof','/proof/demo','/skill-passport','/passport','/sample-passport','/sample-skill-passport'].includes(path)) {
+    replacement = path === '/profile' ? '/profile/edit' : '/visualize';
+  } else if (path === '/practice') {
+    replacement = new URL(req.url,'http://localhost').searchParams.get('view') === 'debugging' ? '/learn' : '/arena/solve';
+  } else if (path === '/arena/decode' || /^\/decode(?:\/|$)/.test(path) || /^\/arena\/problems\/decode-/.test(path)) {
+    replacement = new URL(req.url,'http://localhost').searchParams.get('view') === 'laptop'
+      ? '/arena/problems/array-sum?view=laptop' : '/arena/solve';
+  }
+  if (replacement) {
+    res.writeHead(302,{Location:replacement,'Cache-Control':'no-store'});
     return res.end();
   }
   const arena = arenaPage.test(path);
@@ -65,7 +137,7 @@ createServer(async (req, res) => {
     const data = await readFile(new URL(file, import.meta.url));
     res.writeHead(missing ? 404 : 200, {
       'Content-Type': (assets.get(path) ?? (vendor ? types[path.split('.').pop()] ?? 'application/octet-stream' : 'text/html')) + '; charset=utf-8',
-      'Cache-Control': 'no-store',
+      'Cache-Control': path.startsWith('/vendor/clang-22.0.0-git20695-13/') ? 'public, max-age=31536000, immutable' : 'no-store',
       'X-Content-Type-Options': 'nosniff',
       'Referrer-Policy': 'same-origin',
       'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; script-src 'self' 'unsafe-eval'; frame-ancestors 'none'; base-uri 'self'",
@@ -73,7 +145,7 @@ createServer(async (req, res) => {
     });
     res.end(data);
   } catch {
-    res.writeHead(vendor ? 404 : 500);
+    res.writeHead(vendor || (path === '/assets/knot-intro.mp3') ? 404 : 500);
     res.end('Could not read the requested file');
   }
 }).listen(port, host, () => console.log(`Place AI Vision → http://127.0.0.1:${port}`));

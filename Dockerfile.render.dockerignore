@@ -1,0 +1,14 @@
+.git
+.env
+node_modules
+generated
+.DS_Store
+**/node_modules
+homepage-template/dist
+
+**/.env*
+**/*.pem
+**/*.key
+**/*.p12
+**/*.log
+**/*.zip

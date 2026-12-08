@@ -4,8 +4,9 @@
     "target": "es2022",
     "module": "nodenext",
     "noEmit": true,
+    "jsx": "react-jsx",
     "allowImportingTsExtensions": true,
     "skipLibCheck": true
   },
-  "include": ["judge/*.ts"]
+  "include": ["judge/*.ts", "components/ui/*.tsx"]
 }

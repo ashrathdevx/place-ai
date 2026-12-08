@@ -43,3 +43,26 @@ npm run test:browser
 | The queue stays pending after a worker stops | Check `docker compose logs worker redis`. Restart the worker after correcting its dependencies. It reconciles unfinished rows when it comes back. |
 
 `docker compose exec web npm run db:seed` reruns the development seed and schema compatibility updates. It preserves user submissions and does not reset an existing contest clock. To stop while retaining data, run `docker compose down`. Use a disposable stack for destructive reset tests.
+
+### Tubelight navbar
+
+The reusable Arena component lives in `components/ui/tubelight-navbar.tsx`.
+Keep reusable UI primitives in `components/ui` so imports have a stable home
+and shadcn can target the same location later. Shared, token-based styling
+lives in `assets/glass-navigation.css`; the main site uses the same styles
+with its existing static navigation and lightweight indicator.
+
+Place AI uses React/esbuild and TypeScript, not Next.js. This adaptation
+uses ordinary anchor links, Lucide icons and the existing Framer Motion.
+It does not require Tailwind or the shadcn CLI to run.
+
+If you later want to use unmodified shadcn/Tailwind snippets in this custom
+build, install Tailwind and its CLI with
+`npm install -D tailwindcss @tailwindcss/cli`; create a CSS entry with
+`@import "tailwindcss";`, wire the compiled stylesheet into the app and
+Docker build, and configure the `@/*` alias in both TypeScript and the
+bundler. Then run `npx shadcn@latest init` if the CLI detects your setup,
+or use the shadcn manual setup and set its UI alias to
+`@/components/ui`. TypeScript is already installed.
+See https://ui.shadcn.com/docs/installation/manual and
+https://tailwindcss.com/docs/installation/tailwind-cli.

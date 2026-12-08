@@ -1,10 +1,16 @@
-import { useEffect,useRef,useState } from 'react';
+import '../assets/glass-home.js';
+import { CompilerResult, LaptopCompiler } from './laptop.jsx';
+import { ProfileDropdown, readCompilerPreference } from '../components/ui/profile-dropdown.tsx';
+import { BookOpen, Swords, Terminal, Workflow } from 'lucide-react';
+import { NavBar } from '../components/ui/tubelight-navbar.tsx';
+import { useEffect,useLayoutEffect,useRef,useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { AnimatePresence,MotionConfig,motion } from 'framer-motion';
 import './typography.css';
 import { Monaco, diagnosticLocation } from './editor.jsx';
 import { catalogSearch,problemHref,selectChallenges } from './navigation.js';
-import { setTheme,systemTheme,themePreference } from '../assets/theme.js';
+import * as themeController from '../assets/theme.js';
+import { SkyToggle } from '../components/ui/sky-toggle.tsx';
 import './workspace.css';
 import { cseTrack } from '../assets/study-plan.js';
 import { hasDraft, practiceState, recordHint, recordVerdict, rememberLesson, reviewReason, updatePractice } from '../assets/practice-state.js';
@@ -13,7 +19,7 @@ import { Indicator, Meter } from './loading.jsx';
 const path = location.pathname.replace(/\/$/,'');
 const parts = path.split('/');
 const contest = new URL(location.href).searchParams.get('contest');
-const decodeLibrary = !parts[2] || parts[2] === 'decode';
+const laptopView = new URL(location.href).searchParams.get('view') === 'laptop';
 const contestLibrary = parts[2] === 'contests' && !parts[3];
 const working = parts[2] === 'problems' && Boolean(parts[3]);
 const editorialRoute = parts[4] === 'editorial';
@@ -34,33 +40,28 @@ async function api(url, options) {
   if (!res.ok) throw Object.assign(new Error(body.error ?? 'Could not load this request.'),{status:res.status});
   return body;
 }
-const brand = <a href="/" className="brand" aria-label="Place AI home"><img src="/assets/mark.svg" alt="" width="31" height="31"/> Place<span>AI</span></a>;
+const brand = <a href="/home" className="brand" aria-label="Place AI home"><img src="/assets/place-ai-logo.png" alt="" width="31" height="31"/> Place<span>AI</span></a>;
 
-function Header({ compact = false }) {
+const arenaNavItems = [
+  { name: 'Visualize', url: '/visualize', icon: Workflow },
+  { name: 'Learn', url: '/learn', icon: BookOpen },
+  { name: 'Practice', url: '/arena/solve', icon: Swords },
+  { name: 'Compiler', url: '/arena/problems/array-sum?view=laptop', icon: Terminal },
+];
+
+function Header({ compact = false, compiler = false }) {
   const [menu,setMenu] = useState(false);
-  const [theme,setPreference] = useState(themePreference);
-  const [systemAppearance,setSystemAppearance] = useState(systemTheme);
-  const arenaActive = !compact;
-  useEffect(() => {
-    const sync = () => { setPreference(themePreference()); setSystemAppearance(systemTheme()); };
-    window.addEventListener('place-theme',sync);
-    return () => window.removeEventListener('place-theme',sync);
-  },[]);
-  return <header className="arena-header" onKeyDown={event => {
+  const activeNav = compact && laptopView ? '/arena/problems/array-sum?view=laptop' : '/arena/solve';
+  return <header className={compiler ? "arena-header compiler-workspace-header" : "arena-header"} onKeyDown={event => {
     if (event.key === 'Escape' && menu) { setMenu(false); document.querySelector('.arena-menu-button')?.focus(); }
   }}><div className="arena-nav">
-    {brand}
-    <nav id="arena-navigation" aria-label="Main navigation" className={menu ? 'arena-nav-links is-open' : 'arena-nav-links'}>
-      <a href="/learn">Learn</a>
-      <a href="/arena" aria-current={arenaActive ? 'page' : undefined}>Arena</a>
-      <a href="/profile">Skill Passport</a>
-
-    </nav>
+    <div className="header-brand-group">{brand}<place-glass-home /></div>
+    <NavBar id="arena-navigation" items={arenaNavItems} activeUrl={activeNav}
+      className={menu ? 'arena-nav-links is-open' : 'arena-nav-links'} />
     <div className="arena-header-actions">
       <button type="button" className="button secondary small arena-menu-button" aria-controls="arena-navigation" aria-expanded={menu} onClick={() => setMenu(!menu)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><path d="M5 8h14M5 16h14"/></svg><span>Menu</span></button>
-      <label className="theme-control"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18z" fill="currentColor"/><circle cx="12" cy="12" r="9"/></svg><select aria-label="Theme" title="Appearance" value={theme} onChange={event => setTheme(event.target.value)}>
-        <option value="system">System · {systemAppearance}</option><option value="light">Light</option><option value="dark">Dark</option>
-      </select></label>
+      <SkyToggle controller={themeController} />
+      <ProfileDropdown />
     </div>
   </div></header>;
 }
@@ -192,7 +193,7 @@ function contestPhase(item) {
 
 function ArenaModes({ mode }) {
   return <nav aria-label="Arena sections" className="arena-modes">
-    {[['decode','Decode','/arena/decode'],['solve','Solve','/arena/solve'],['contests','Contests','/arena/contests']].map(([id,label,url]) =>
+    {[['solve','Solve','/arena/solve'],['contests','Contests','/arena/contests']].map(([id,label,url]) =>
       <a key={id} className="solver-tab" href={url} aria-current={mode === id ? 'page' : undefined}>{label}</a>)}
   </nav>;
 }
@@ -208,46 +209,19 @@ function ContestLibrary() {
     </section></main></>;
 }
 
-function ArenaHome({ decoding }) {
+function ArenaHome() {
   const problems = useResource('/api/problems',{live:true});
-  const contests = useResource('/api/contests',{live:true,enabled:!decoding});
-  const [pipelineOpen, setPipelineOpen] = useState(false);
-  const items = problems.data?.filter(item => decoding === (item.kind === 'decode'));
-  const hasLiveProgress = items?.some(item => typeof item.solved === 'boolean');
-  const solved = items?.filter(item => item.solved).length;
+  const items = problems.data?.filter(item => item.kind !== 'decode');
   return <><Header/><main className="wrap arena-page">
     <div className="arena-intro">
-      <div><h1>{decoding ? 'Decode' : 'Solve'}</h1><p>{decoding
-        ? 'Repair real logic bugs in C++20, C17, or Python and see which tests your fix passes.'
-        : 'Solve coding problems or sharpen your debugging skills in Decode.'}</p></div>
-      <a className="button secondary small" href={decoding ? '/arena/solve' : '/arena/decode'}>{decoding ? 'Browse practice problems' : 'Explore Decode →'}</a>
+      <div><h1>DSA Practice</h1><p>Apply the algorithms you’ve learned to problems in arrays, searching, stacks, graphs and more.</p></div>
+      <a className="button secondary small" href="/visualize">Open Visualizer</a>
     </div>
-    <ArenaModes mode={decoding ? 'decode' : 'solve'}/>
-    <div className="arena-catalog">
-      <section className="arena-card" id="problems" aria-label="Problem library">
-        {items ? <ProblemBrowser key={String(decoding)} problems={items} decoding={decoding}/> : problems.error ? <p role="alert">{problems.error.message}</p> : <LoadingState label="Loading problems…"/>}
-      </section>
-      <aside className="arena-rail" aria-label="Arena activity and resources">
-        <section className="arena-card arena-progress">
-          <h2>{decoding ? 'Your Decode progress' : 'Your practice progress'}</h2>
-          {hasLiveProgress ? <><p><strong>{solved}</strong> / {items.length} {decoding ? 'decoded' : 'solved'}</p>
-            <Meter value={solved} max={items.length} label={decoding ? 'Problems decoded' : 'Problems solved'}/></>
-          : <p>{items ? 'Live progress is unavailable. You can still open questions.' : 'Loading progress…'}</p>}
-          <a className="arena-back" href="/profile">View Skill Passport →</a>
-        </section>
-        {decoding ? <section className="arena-card"><h2>How Decode works</h2>
-          <ol className="decode-flow"><li>Run the starter and compare its output.</li><li>Change the logic and test your fix.</li><li>Submit to unlock the editorial and earn profile credit.</li></ol>
-        </section> : <section className="arena-card" id="contests"><h2>Contests</h2>
-          {contests.data?.map(item => <a key={item.slug} className="contest-row" href={`/arena/contests/${item.slug}`}>
-            <span><strong>{item.title}</strong><small>{new Date(item.end_time).toLocaleDateString(undefined,{dateStyle:'medium'})}</small></span>
-            <span className={`contest-phase ${contestPhase(item).toLowerCase()}`}>{contestPhase(item)}</span>
-          </a>)}
-          {contests.data?.length === 0 && <p>No contests scheduled.</p>}
-          {!contests.data && (contests.error ? <p>{contests.error.message}</p> : <LoadingState label="Loading contests…"/>)}
-        </section>}
-        {!decoding && <details className="arena-card arena-technical" onToggle={event => setPipelineOpen(event.currentTarget.open)}><summary>How judging works</summary>{pipelineOpen && <Pipeline/>}</details>}
-      </aside>
-    </div></main></>;
+    <ArenaModes mode="solve"/>
+    <section className="arena-card" id="problems" aria-label="DSA problem library">
+      {items ? <ProblemBrowser problems={items} decoding={false}/> : problems.error ? <p role="alert">{problems.error.message}</p> : <LoadingState label="Loading problems…"/>}
+    </section>
+  </main></>;
 }
 
 function Contest({slug}) {
@@ -382,11 +356,22 @@ function Problem({ slug }) {
   const [attemptError,setAttemptError] = useState('');
   const [acceptedSource,setAcceptedSource] = useState(null);
   const [tab,setTab] = useState(editorialRoute ? 'Editorial' : 'Description');
-  const [mobile,setMobile] = useState('problem');
+  const [mobile,setMobile] = useState(laptopView ? 'code' : 'problem');
+  const [glass,setGlass] = useState(laptopView);
+  useLayoutEffect(() => {
+    if (glass) document.documentElement.setAttribute('data-compiler-palette','');
+    else document.documentElement.removeAttribute('data-compiler-palette');
+    window.dispatchEvent(new Event('place-theme'));
+    return () => document.documentElement.removeAttribute('data-compiler-palette');
+  },[glass]);
+  const [timings,setTimings] = useState([]);
   const [codeSize,setCodeSize] = useState(() => {
     try { return [12,14,16,18,20].includes(Number(localStorage.getItem('place-ai:code-size'))) ? Number(localStorage.getItem('place-ai:code-size')) : 14; } catch { return 14; }
   });
-  const [language,setLanguage] = useState(decoding ? 'python' : 'cpp');
+  const [language,setLanguage] = useState(() => {
+    const preference = readCompilerPreference();
+    return preference === 'auto' ? (decoding ? 'python' : 'cpp') : preference;
+  });
   const [drafts,setDrafts] = useState(() => savedDrafts(draftKey));
   const [customInput,setInput] = useState(null);
   const initialCode = decoding ? data?.starters?.[language] ?? (language === 'python' ? data?.starter ?? '' : '') : starter[language];
@@ -407,8 +392,11 @@ function Problem({ slug }) {
   const [submissions,setHistory] = useState([]);
   const [running,setRunning] = useState(null);
   const [session,setSession] = useState(false);
-  const width = useState(44);
-  const height = useState(69);
+  const [customWidth,setWidth] = useState(null);
+  const [customHeight,setHeight] = useState(null);
+  const compilerSplit = laptopView || glass;
+  const width = [customWidth ?? (compilerSplit ? 39 : 44),setWidth];
+  const height = [customHeight ?? (compilerSplit ? 50 : 69),setHeight];
   const workspace = useRef(null);
   const right = useRef(null);
   const stream = useRef(null);
@@ -476,6 +464,9 @@ function Problem({ slug }) {
         if (next.verdict) {
           events.close();
           setRunning(null);
+          if (Number.isFinite(next.execution_time_ms)) {
+            setTimings(items => [...items.filter(item => item.id !== id),{id,language,ms:next.execution_time_ms}].slice(-18));
+          }
           if (!custom) {
             if (decoding && !contest) recordVerdict(slug,id,next.verdict);
             if (next.verdict === 'AC' && decoding) setRevision(value => value + 1);
@@ -515,7 +506,35 @@ function Problem({ slug }) {
       if (compare && accepted) setAcceptedSource(await api('/api/submissions/'+encodeURIComponent(accepted.id)+'/source'));
     } catch (error) { setAttemptError(error.message); }
   }
-  return <><Header compact/><main className="solve" ref={workspace} data-panel={mobile}
+  const changeInputMode = mode => {
+    if (mode === 'custom') setInput(current => current ?? input);
+    setInputMode(mode);
+  };
+  const editor = <>
+    <div className="editor-toolbar editor-chrome">
+      {!glass && <label className="language"><span className="sr-only">Language</span><select aria-label="Language" value={language} onChange={event => setLanguage(event.target.value)}>
+        {Object.entries(languageLabels).map(([id,label]) => <option value={id} key={id}>{label}</option>)}
+      </select></label>}
+      <label className="language"><span className="sr-only">Code text size</span><select aria-label="Code text size" value={codeSize} onChange={event => {
+        const value = Number(event.target.value);
+        setCodeSize(value);
+        try { localStorage.setItem('place-ai:code-size',String(value)); } catch {}
+      }}>{[12,14,16,18,20].map(value => <option key={value} value={value}>{value} px</option>)}</select></label>
+      <span role="status" className="draft-status">{draftStatus}</span>
+      {decoding && <button className="text-button reset-code" disabled={!data || !Object.hasOwn(drafts,language) || Boolean(running)} onClick={() => {
+        if (window.confirm('Replace your edits with the original buggy starter?')) setDrafts(current => { const next = {...current}; delete next[language]; return next; });
+      }}>Reset</button>}
+    </div>
+    <Monaco language={language} value={code} size={codeSize} readOnly={!data}
+      diagnostic={diagnostic} jump={diagnosticJump}
+      onChange={value => { setDraftStatus('Saving draft…'); setDrafts(current => ({...current,[language]:value})); }}/>
+  </>;
+  const compilerWorkspace = laptopView || glass;
+  const inputTabs = <div className="arena-modes" role="group" aria-label="Run input">
+          {data?.samples?.length > 0 && <button type="button" className="solver-tab" aria-pressed={inputMode === 'sample'} onClick={() => changeInputMode('sample')}>Sample</button>}
+          <button type="button" className="solver-tab" aria-pressed={inputMode === 'custom'} onClick={() => changeInputMode('custom')}>Custom input</button>
+  </div>;
+  return <><Header compact compiler={compilerWorkspace}/><main className="solve" ref={workspace} data-panel={mobile} data-workspace={compilerWorkspace ? "compiler" : undefined}
     style={{'--left':width[0]+'%','--code-size':codeSize+'px','--code-leading':Math.round(codeSize*22/14)+'px'}}>
     <div className="workspace-bar">
       <a className="workspace-back" href={backLink}>← {decoding ? 'Challenges' : 'Solve'}</a>
@@ -523,6 +542,7 @@ function Problem({ slug }) {
         {['problem','code','output'].map(view => <button key={view} type="button" className="solver-tab" aria-pressed={mobile === view} onClick={() => setMobile(view)}>{view[0].toUpperCase()+view.slice(1)}</button>)}
       </div>
       <div className="solver-actions">
+        <button className="text-button workspace-compiler-toggle" type="button" aria-pressed={glass} onClick={() => { setGlass(!glass); if (!glass) setMobile('code'); }}>Laptop view</button>
         <button className="button secondary small" disabled={!ready} onClick={() => execute(true)}>{running === 'run' ? 'Running…' : 'Run'}</button>
         <button className="button small" disabled={!ready} onClick={() => execute(false)}>{running === 'submit' ? 'Submitting…' : decoding ? 'Submit Fix' : 'Submit'}</button>
       </div>
@@ -595,40 +615,22 @@ function Problem({ slug }) {
     </section>
     <ResizeHandle label="Resize problem and editor panes" direction="vertical" state={width} container={workspace}/>
     <section className="solve-right" ref={right} style={{'--upper':height[0]+'%'}}>
-      <div className="pane editor-pane">
-        <div className="editor-toolbar editor-chrome">
-          <label className="language"><span className="sr-only">Language</span><select aria-label="Language" value={language} onChange={event => setLanguage(event.target.value)}>
-            {Object.entries(languageLabels).map(([id,label]) => <option value={id} key={id}>{label}</option>)}
-          </select></label>
-          <label className="language"><span className="sr-only">Code text size</span><select aria-label="Code text size" value={codeSize} onChange={event => {
-            const value = Number(event.target.value);
-            setCodeSize(value);
-            try { localStorage.setItem('place-ai:code-size',String(value)); } catch {}
-          }}>{[12,14,16,18,20].map(value => <option key={value} value={value}>{value} px</option>)}</select></label>
-          <span role="status" className="draft-status">{draftStatus}</span>
-          {decoding && <button className="text-button reset-code" disabled={!data || !Object.hasOwn(drafts,language) || Boolean(running)} onClick={() => {
-            if (window.confirm('Replace your edits with the original buggy starter?')) setDrafts(current => { const next = {...current}; delete next[language]; return next; });
-          }}>Reset</button>}
-        </div>
-        <Monaco language={language} value={code} size={codeSize} readOnly={!data}
-          diagnostic={diagnostic} jump={diagnosticJump}
-          onChange={value => { setDraftStatus('Saving draft…'); setDrafts(current => ({...current,[language]:value})); }}/>
+      <div className="pane editor-pane" data-laptop={glass || undefined}>
+        {glass ? <LaptopCompiler language={language} languages={languageLabels} onLanguage={setLanguage}>{editor}</LaptopCompiler> : editor}
       </div>
       <ResizeHandle label="Resize editor and console" direction="horizontal" state={height} container={right} min={32} max={76}/>
-      <div className="pane console-pane"><div className="editor-toolbar"><strong>Test console</strong></div><div className="console-layout">
-        <div><div className="arena-modes" role="group" aria-label="Run input">
-          {data?.samples?.length > 0 && <button type="button" className="solver-tab" aria-pressed={inputMode === 'sample'} onClick={() => setInputMode('sample')}>Sample</button>}
-          <button type="button" className="solver-tab" aria-pressed={inputMode === 'custom'} onClick={() => {
-            setInput(current => current ?? input); setInputMode('custom');
-          }}>Custom input</button>
-        </div>
+      <div className="pane console-pane">
+        <div className="editor-toolbar compiler-console-toolbar"><strong>Test console</strong>{compilerWorkspace && inputTabs}</div>
+        <div className="console-layout" data-result={result || running || diagnostic ? "present" : "empty"}>
+        <div className="console-input">{!compilerWorkspace && inputTabs}
         {inputMode === 'sample' && data?.samples?.length > 1 && <label>Example <select value={sampleIndex} onChange={event => setSampleIndex(Number(event.target.value))}>
           {data.samples.map((_,index) => <option key={index} value={index}>Example {index+1}</option>)}
         </select></label>}
-        <label>{inputMode === 'sample' ? 'Sample input' : 'Custom input'}<textarea aria-label="Custom input" ref={inputBox} placeholder="Enter stdin here"
+        <label className="console-input-field">{inputMode === 'sample' ? 'Sample input' : 'Custom input'}<textarea aria-label="Custom input" ref={inputBox} placeholder="Enter stdin here"
           value={input} onChange={event => { setInput(event.target.value); setInputMode('custom'); }} spellCheck={false}/></label></div>
         <section className="verdict" aria-label="Verdict" aria-live="polite"><h2>Verdict</h2>
           {result && <Verdict result={result}/>}
+          {glass && <CompilerResult result={result} expected={expected} runs={timings} language={language}/>}
           {diagnosticLocation(diagnostic) && <button className="text-button" type="button" onClick={() => {
             setMobile('code'); setDiagnosticJump(value => value+1);
           }}>Go to diagnostic</button>}
@@ -646,12 +648,12 @@ function Problem({ slug }) {
             {result.verdict === 'RUN_OK' && expected !== null && <><h3 className="console-caption">Expected output</h3><pre>{expected}</pre>
               <p>{result.output.trim().split(/\s+/u).join(' ') === expected.trim().split(/\s+/u).join(' ')
                 ? 'Matches this example.' : 'Different from the example. Trace the first calculation that diverges.'}</p></>}
-          </>}{notice && <p>{notice}</p>}{!result && !notice && <p>{data?.offline ? 'The judge is unavailable. You can still read this question and edit code.' : 'Run custom input or submit for grading.'}</p>}
+          </>}{notice && <p>{notice}</p>}{!result && !notice && !running && <p>{data?.offline ? 'The judge is unavailable. You can still read this question and edit code.' : compilerWorkspace ? 'Run your code to see the verdict here.' : 'Run custom input or submit for grading.'}</p>}
         </section>
       </div></div>
     </section>
   </main></>;
 }
 
-const page = working ? <Problem slug={parts[3]}/> : contestLibrary ? <ContestLibrary/> : parts[2] === 'contests' ? <Contest slug={parts[3]}/> : <ArenaHome decoding={decodeLibrary}/>;
+const page = working ? <Problem slug={parts[3]}/> : contestLibrary ? <ContestLibrary/> : parts[2] === 'contests' ? <Contest slug={parts[3]}/> : <ArenaHome/>;
 createRoot(document.querySelector('#arena')).render(<MotionConfig reducedMotion="user">{page}</MotionConfig>);

@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: place-ai-preview
+    runtime: docker
+    dockerfilePath: ./Dockerfile.render
+    plan: free
+    region: singapore
+    branch: release/render-preview
+    healthCheckPath: /home
+    autoDeployTrigger: off

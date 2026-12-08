@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { chooseTheme } from './theme-test-helpers.mjs';
 import { chromium } from 'playwright';
 const base = process.env.PLACE_URL ?? 'http://127.0.0.1:4173';
 const browser = await chromium.launch({channel:process.env.PLACE_BROWSER_CHANNEL});
@@ -13,21 +14,22 @@ page.on('pageerror',error => {
 const go = path => page.goto(base+path);
 const loaded = () => page.getByRole('heading',{name:'Examples',exact:true}).waitFor();
 try {
-  await go('/arena/decode');
-  await page.locator('.problem-row').nth(29).waitFor();
-  assert.equal(await page.locator('.problem-row').count(),30);
-  for (let index = 0; index < 30; index++) {
+  await go('/arena/solve');
+  await page.locator('.problem-row').first().waitFor();
+  const count = await page.locator('.problem-row').count();
+  assert.ok(count > 0);
+  for (let index = 0; index < count; index++) {
     const row = page.locator('.problem-row').nth(index);
     const href = await row.getAttribute('href');
     await row.click();
     await loaded();
     assert.equal(new URL(page.url()).pathname,href);
     await page.goBack();
-    await page.locator('.problem-row').nth(29).waitFor();
+    await page.locator('.problem-row').first().waitFor();
   }
   await page.getByLabel('Difficulty').selectOption('Easy');
   await page.getByLabel('Topic').selectOption('Arrays');
-  assert.ok(await page.locator('.problem-row').count() < 10);
+  assert.ok(await page.locator('.problem-row').count() < count);
   await page.locator('.problem-row').first().click();
   await loaded();
   const filtered = new URL(page.url()).search;
@@ -39,18 +41,15 @@ try {
   assert.equal(await page.getByLabel('Difficulty').inputValue(),'Easy');
   await page.goForward();
   await loaded();
-  await page.getByRole('link',{name:'Challenges',exact:false}).last().click();
+  await page.getByRole('link',{name:/^← Solve$/}).last().click();
   await page.getByRole('searchbox',{name:'Search',exact:true}).fill('never-matches-123');
   await page.getByText('No problems match these filters.').waitFor();
   await page.getByRole('button',{name:'Clear filters'}).click();
-  assert.equal(await page.locator('.problem-row').count(),30);
+  assert.equal(await page.locator('.problem-row').count(),count);
 
   assert.equal((await go('/arena/problems/missing-decode')).status(),404);
   await page.getByRole('heading',{name:'Challenge not found'}).waitFor();
-  await go('/decode/last-reading/editorial');
-  assert.match(page.url(),/\/arena\/problems\/decode-last-reading\/editorial$/);
-  await page.getByText(/Submit an accepted fix to unlock/).waitFor();
-  await page.getByRole('link',{name:/Return to the challenge/}).click();
+  await go('/arena/problems/array-sum');
   await loaded();
 
   const language = page.getByLabel('Language',{exact:true});
@@ -76,7 +75,7 @@ try {
   for (const width of [360,768,1024,1440]) {
     await page.setViewportSize({width,height:900});
     for (const theme of ['light','dark']) {
-      await page.getByLabel('Theme',{exact:true}).selectOption(theme);
+      await chooseTheme(page,theme);
       assert.equal(await page.locator('html').getAttribute('data-theme'),theme);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),`overflow at ${width}px in ${theme}`);
       if (width <= 800) {
@@ -87,7 +86,7 @@ try {
         await page.getByRole('button',{name:'Problem',exact:true}).click();
         await page.getByRole('button',{name:'Menu',exact:true}).focus();
         await page.keyboard.press('Enter');
-        assert.ok(await page.getByRole('link',{name:'Skill Passport',exact:true}).isVisible());
+        assert.ok(await page.getByRole('link',{name:'Visualize',exact:true}).isVisible());
         await page.keyboard.press('Escape');
         assert.equal(await page.getByRole('button',{name:'Menu',exact:true}).getAttribute('aria-expanded'),'false');
       }

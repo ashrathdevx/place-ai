@@ -1,0 +1,146 @@
+.gf-nav .gf-place-nav {
+  --tube-color:#3758d6;
+  --surface:#fff;
+  position:absolute;left:50%;top:50%;translate:-50% -50%;
+}
+.gf-place-links {
+  --muted:#53576b;
+  position:relative;isolation:isolate;display:flex;align-items:center;gap:3px;
+  padding:3px;border:1px solid #d5d8e5;border-radius:999px;
+  background:rgb(255 255 255 / .76);backdrop-filter:blur(16px) saturate(145%);
+  box-shadow:inset 0 1px rgb(255 255 255 / .88),0 3px 12px #080e2412;
+}
+.gf-place-links a {
+  display:flex;align-items:center;min-height:44px;padding-inline:clamp(10px,1.15vw,17px);
+  border-radius:24px;color:var(--muted);font-weight:650;white-space:nowrap;
+}
+.gf-place-links a:is(:hover,:focus-visible) {color:var(--accent-text, #151a34)}
+.gf-place-nav :is(a,button):focus-visible {outline:2px solid var(--tube-color);outline-offset:2px}
+.gf-place-menu {display:none}
+@media(max-width:840px) {
+  .gf-place-menu {
+    display:block;padding:0 14px;min-height:36px;border:1px solid #d5d8e5;
+    border-radius:999px;background:#fff;color:#181c30;font-weight:650;cursor:pointer;
+  }
+  .gf-place-links {
+    display:none;position:absolute;inset:calc(100% + 8px) auto auto 50%;translate:-50% 0;
+    border-radius:16px;padding:5px;width:min(234px,calc(100vw - 30px));
+  }
+  .gf-place-links.is-open {display:grid;grid-template-columns:1fr 1fr}
+  .gf-place-links a {justify-content:center}
+}
+
+/* Keep the shared appearance control beside the original homepage action. */
+.gf-home-actions {
+  display:flex;align-items:center;gap:clamp(6px,1.7vw,24px);
+}
+.gf-home-theme {
+  --border:var(--color-border);
+  --muted:var(--color-muted-foreground);
+  --text:var(--color-foreground);
+  --focus:var(--color-foreground);
+}
+.gf-home-theme .theme-switch__moon { display:block; }
+:root[data-theme=dark] {
+  color-scheme:dark;
+  --color-background:#000;
+  --color-foreground:#fff;
+  --color-muted-foreground:#b9b9b9;
+  --color-border:#343434;
+}
+:root[data-theme=dark] .gf-nav .gf-place-nav {
+  --tube-color:#fff;
+  --surface:#000;
+}
+:root[data-theme=dark] .gf-place-links,
+:root[data-theme=dark] .gf-place-menu {
+  --muted:#dedede;
+  color:#fff;border-color:#343434;background:rgb(0 0 0 / .82);
+  box-shadow:inset 0 1px #ffffff18,0 3px 12px #0004;
+}
+:root[data-theme=dark] .gf-place-links a:is(:hover,:focus-visible) {color:#fff}
+@media(max-width:840px) {
+ .gf-nav .gf-place-nav {
+   position:relative;left:auto;top:auto;translate:none;margin-left:auto;margin-right:8px;
+ }
+ .gf-place-links { left:-20px;translate:none;width:min(207px,calc(100vw - 36px)); }
+}
+@media(max-width:380px) {
+ .gf-nav .gf-place-nav { margin-right:5px; }
+ .gf-home-actions .gf-pill { padding-inline:8px;gap:4px; }
+}
+
+.gf-home-profile {
+  --surface:var(--color-background);
+  --text:var(--color-foreground);
+  --muted:var(--color-muted-foreground);
+  --border:var(--color-border);
+  --control-border:var(--color-border);
+  --blue:var(--color-foreground);
+  --subtle:color-mix(in srgb,var(--text) 7%,var(--surface));
+  --glass:var(--subtle);
+  --glass-edge:var(--border);
+  --elevation:0 12px 32px #0004;
+  --type-compact:.875rem;--type-label:.75rem;--type-control:.875rem;--type-subhead:1rem;
+  flex:none;
+}
+.gf-home-profile .profile-menu-trigger { cursor:pointer; }
+.gf-home-profile .profile-menu-detail select {
+  display:block;width:100%;margin:5px 0;padding:6px 9px;border:1px solid var(--border);
+  border-radius:7px;background:var(--surface);color:var(--text);
+}
+.gf-home-profile :is(a,button,select):focus-visible { outline:2px solid var(--text);outline-offset:1px; }
+
+.gf-nav .gf-logo img { width:33px; height:33px; object-fit:contain; border-radius:6px; background:#fff; }
+.gf-nav .gf-logo:focus-visible { outline:2px solid var(--color-foreground); outline-offset:3px; }
+
+
+.gf-nav .gf-place-brand {
+  display:inline-flex; align-items:center; gap:9px; min-height:44px;
+  color:var(--color-foreground); font-family:Inter,system-ui,sans-serif;
+  font-size:19px; font-weight:800; line-height:1.12; letter-spacing:-.065em; white-space:nowrap;
+}
+:root:not([data-theme=dark]) { --accent-text:#08786E; }
+.gf-place-brand-ai { margin-inline-start:3px; color:var(--accent-text, #fff); }
+:root[data-theme=dark] .gf-place-brand-ai { color:#fff; }
+@media(max-width:380px) {
+  .gf-nav .gf-place-brand { gap:6px; font-size:15px; }
+  .gf-nav .gf-place-brand img { width:28px; height:28px; }
+  .gf-nav .gf-place-menu { padding-inline:10px; }
+}
+
+/* The full homepage wordmark doubles as a glass refresh control. */
+.gf-nav .gf-place-brand {
+  min-height:50px; gap:10px; padding:4px 12px 4px 7px;
+  font-size:21px; border:1px solid rgb(255 255 255 / .78); border-radius:999px;
+  background:linear-gradient(155deg,rgb(255 255 255 / .82),rgb(226 231 243 / .35));
+  backdrop-filter:blur(15px) saturate(150%);
+  box-shadow:inset 0 1px 2px rgb(255 255 255 / .8),inset 0 -1px 2px #64728b30,0 4px 13px #11183120;
+}
+.gf-nav .gf-place-brand img { width:36px; height:36px; }
+:root[data-theme=dark] .gf-nav .gf-place-brand {
+  border-color:rgb(255 255 255 / .22);
+  background:linear-gradient(155deg,rgb(255 255 255 / .18),rgb(255 255 255 / .045) 55%,rgb(255 255 255 / .08));
+  box-shadow:inset 0 1px 2px #ffffff26,inset 0 -1px 2px #ffffff1f,0 5px 16px #000a;
+}
+.gf-nav .gf-place-brand:hover { border-color:color-mix(in srgb,var(--color-foreground) 38%,transparent); }
+.gf-nav .gf-place-brand:active { scale:.98; }
+@media(max-width:380px) {
+  .gf-nav .gf-place-brand { min-height:44px; gap:6px; padding:3px 7px 3px 4px; font-size:15px; }
+  .gf-nav .gf-place-brand img { width:30px; height:30px; }
+}
+
+/* Keep long animated copy on stable lines while the glyph widths change. */
+.gf-root .gf-h1.gf-h1--caption {
+  top:calc(var(--gf-h) * .37);
+  font-size:clamp(24px,4.55vw,68px);
+}
+.gf-h1--caption .gf-h1row { display:block; margin-top:0; }
+.gf-headline-row { display:block; min-height:1.1em; }
+.gf-headline-part { display:inline-block; min-height:1.1em; vertical-align:top; }
+.gf-headline-part:last-child .gf-headline-gap { display:none; }
+@media(max-width:760px) {
+  .gf-root .gf-h1.gf-h1--caption { top:calc(var(--gf-h) * .32); font-size:clamp(22px,5.4vw,35px); }
+  .gf-headline-part { display:block; }
+  .gf-headline-part .gf-headline-gap { display:none; }
+}

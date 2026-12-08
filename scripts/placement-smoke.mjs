@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { chooseTheme } from './theme-test-helpers.mjs';
 import { chromium } from 'playwright';
 
 const base = process.env.PLACE_URL ?? 'http://127.0.0.1:4173';
@@ -73,7 +74,7 @@ try {
   await role('gitlab-123').click();
   assert.equal(await page.getByRole('link',{name:'Open posting'}).getAttribute('href'),'https://job-boards.greenhouse.io/gitlab/jobs/123');
   for (const theme of ['light','dark']) {
-    await page.getByLabel('Theme',{exact:true}).selectOption(theme);
+    await chooseTheme(page,theme);
     for (const width of [320,390,768,1024,1440]) {
       await page.setViewportSize({width,height:900});
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),`Placement overflow at ${width}px in ${theme}`);

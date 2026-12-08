@@ -1,0 +1,11 @@
+[build]
+  command = "npm run build:arena && npm --prefix homepage-template ci --include=dev && npm --prefix homepage-template run build -- --base=/home/ && node scripts/build-netlify.mjs"
+  publish = "netlify-dist"
+
+[build.environment]
+  NODE_VERSION = "24.18.0"
+  NPM_FLAGS = "--include=dev"
+
+[dev]
+  framework = "#static"
+  publish = "netlify-dist"

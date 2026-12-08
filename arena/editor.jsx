@@ -1,5 +1,6 @@
 import { useEffect,useRef,useState } from 'react';
 import { activeTheme } from '../assets/theme.js';
+import { classifyProgramPaste, PASTE_WARNING } from './paste-guard.js';
 
 const mode = language => 'place-'+language;
 const extensions = {c:'c',cpp:'cpp',python:'py'};
@@ -77,9 +78,30 @@ export function Monaco({value,onChange,language,readOnly,size,diagnostic,jump}) 
   const latest = useRef(null);
   latest.current = {value,onChange,language,readOnly,size};
   const [ready,setReady] = useState(false);
+  const [pasteWarning,setPasteWarning] = useState('');
+  const lastSignal = useRef(-Infinity);
+  const warnPaste = useRef(null);
+  warnPaste.current = metadata => {
+    setPasteWarning(PASTE_WARNING);
+    if(performance.now() - lastSignal.current < 15_000) return;
+    lastSignal.current = performance.now();
+    // Clipboard text never leaves this browser. This reports only the local heuristic.
+    void fetch('/api/editor-integrity/paste',{
+      method:'POST',credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify(metadata),
+    }).catch(()=>{}); // the local block also works offline or on a static-only preview
+  };
+  function blockClipboard(event) {
+    if(readOnly) return;
+    const metadata=classifyProgramPaste(event.clipboardData?.getData('text/plain'),language);
+    if(!metadata)return;
+    event.preventDefault();
+    event.stopPropagation();
+    warnPaste.current(metadata);
+  }
+
 
   useEffect(() => {
-    let cancelled = false, listener;
+    let cancelled = false, listener, pasteListener;
     const themed = () => editor.current && syncTheme(window.monaco);
     function load() {
       if (cancelled || !window.require?.config) return;
@@ -95,9 +117,30 @@ export function Monaco({value,onChange,language,readOnly,size,diagnostic,jump}) 
           insertSpaces:true,scrollBeyondLastLine:false,padding:{top:12,bottom:12},
           fontFamily:'JetBrains Mono Variable, JetBrains Mono, ui-monospace, monospace',
         });
+        let acceptedModel=null,acceptedCode=null,pending=false;
         listener = editor.current.onDidChangeModelContent(() => {
-          const code = editor.current.getValue();
-          if (code !== latest.current.value) latest.current.onChange(code);
+          if(pending)return;
+          pending=true;
+          // Monaco's internal paste menu can apply the edit before emitting onDidPaste.
+          // Publish the draft after the same-turn integrity handler has had a chance to restore it.
+          queueMicrotask(()=>{
+            pending=false;
+            const instance=editor.current;
+            const model=instance?.getModel();
+            if(cancelled||!model)return;
+            acceptedModel=model; acceptedCode=model.getValue();
+            if(acceptedCode!==latest.current.value)latest.current.onChange(acceptedCode);
+          });
+        });
+        pasteListener=editor.current.onDidPaste(({range,clipboardEvent})=>{
+          const instance=editor.current,model=instance?.getModel();
+          if(latest.current.readOnly||!model)return;
+          const text=clipboardEvent?.clipboardData?.getData('text/plain') || model.getValueInRange(range);
+          const metadata=classifyProgramPaste(text,latest.current.language);
+          if(!metadata)return;
+          const original=model===acceptedModel?acceptedCode:latest.current.value;
+          model.setValue(original);
+          warnPaste.current(metadata);
         });
         setReady(true);
       },() => {});
@@ -110,6 +153,7 @@ export function Monaco({value,onChange,language,readOnly,size,diagnostic,jump}) 
       window.removeEventListener('load',load);
       window.removeEventListener('place-theme',themed);
       listener?.dispose();
+      pasteListener?.dispose();
       editor.current?.dispose();
       for (const model of models.current.values()) model.dispose();
       models.current.clear();
@@ -151,8 +195,10 @@ export function Monaco({value,onChange,language,readOnly,size,diagnostic,jump}) 
   // Only move focus when explicitly requested by the student.
   },[jump]);
 
-  return <div className="editor-box" style={{'--code-size':size+'px','--code-leading':Math.round(size*22/14)+'px'}}>
+  return <div className="editor-box" onPasteCapture={blockClipboard} style={{'--code-size':size+'px','--code-leading':Math.round(size*22/14)+'px'}}>
     <div ref={host} className={ready ? 'monaco-host' : 'monaco-host editor-pending'}/>
+    {pasteWarning && <div className="editor-paste-warning"><p role="alert">{pasteWarning}</p>
+      <button type="button" className="text-button" onClick={()=>{setPasteWarning('');editor.current?.focus();}} aria-label="Dismiss paste warning">Dismiss</button></div>}
     {!ready && <textarea className="editor-fallback" aria-label="Solution code" readOnly={readOnly} value={value} onChange={event => onChange(event.target.value)} spellCheck={false}/>}
   </div>;
 }
