@@ -502,8 +502,6 @@ body.bfs-route #header,body.bfs-route #footer{display:none}
 .bfs-controls output,.bfs-controls label{font-size:12px;white-space:nowrap}
 .bfs-controls select{margin-left:3px}
 .bfs-bar [data-action=lesson],.bfs-bar [data-action=code]{display:none}
-.bfs-focus{grid-template-columns:minmax(0,1fr)}
-.bfs-focus .bfs-lesson{display:none}
 @media(max-width:1060px){
   .bfs-bar [data-action=code]{display:inline-block}
   .bfs-content{grid-template-columns:minmax(0,1fr)}
@@ -515,7 +513,6 @@ body.bfs-route #header,body.bfs-route #footer{display:none}
   .bfs-workspace{grid-template-columns:minmax(0,1fr)}
   .bfs-lesson{display:none}
   .bfs-bar [data-action=lesson]{display:inline-block}
-  .bfs-bar [data-action=focus]{display:none}
   .bfs-lesson-open .bfs-lesson{display:block;position:fixed;z-index:4;top:54px;bottom:104px;left:0;right:0;background:#090909;border-right:0;border-bottom:1px solid var(--rule)}
   .bfs-lesson-open .bfs-bar{z-index:5;background:#090909}
   .bfs-controls{gap:5px;padding:8px}
@@ -532,12 +529,28 @@ body.bfs-route #header,body.bfs-route #footer{display:none}
 .bfs-graph-scroll svg{width:100%;height:100%;max-height:none;overflow:hidden}
 .bfs-canvas svg text{font-size:20px}
 .bfs-canvas svg .bfs-node-state{font-size:12px}
+@media(max-width:1060px){
+  .bfs-content{grid-template-columns:minmax(0,1fr)}
+}
+
+/* Resize from the pane edges, with a wider hit area than the visible rule. */
+.bfs-workspace{grid-template-columns:minmax(0,var(--bfs-lesson-width,35%)) 9px minmax(0,1fr)}
+.bfs-lesson,#bfs-code{border-right:0}
+.bfs-content{grid-template-columns:minmax(0,var(--bfs-code-width,29%)) 9px minmax(0,1fr)}
+.bfs-divider{min-width:0;position:relative;cursor:col-resize;touch-action:none;user-select:none;background:#111}
+.bfs-divider::before{content:"";position:absolute;inset:0 4px;background:var(--rule)}
+.bfs-divider::after{content:"";position:absolute;inset:calc(50% - 12px) 2px;border-radius:4px;background:transparent}
+.bfs-divider:is(:hover,:focus-visible,[data-dragging])::after{background:var(--mint)}
+.bfs-workspace:has(.bfs-divider[data-dragging]){cursor:col-resize;user-select:none}
 @media(min-width:1061px){
-  .bfs-workspace.bfs-focus{grid-template-columns:minmax(0,1fr)}
-  .bfs-workspace.bfs-focus .bfs-content,.bfs-workspace.bfs-code-open:not(.bfs-focus) .bfs-content{grid-template-columns:minmax(0,1fr)}
-  .bfs-workspace.bfs-focus:not(.bfs-code-open) #bfs-code,.bfs-workspace.bfs-code-open:not(.bfs-focus) #bfs-code{display:none}
-  .bfs-workspace.bfs-focus.bfs-code-open .bfs-content{grid-template-columns:minmax(0,25%) minmax(0,1fr)}
+  .bfs-code-open .bfs-content{grid-template-columns:minmax(0,1fr)}
+  .bfs-code-open #bfs-code,.bfs-code-open [data-divider=code]{display:none}
 }
 @media(max-width:1060px){
   .bfs-content{grid-template-columns:minmax(0,1fr)}
+  .bfs-divider[data-divider=code]{display:none}
+}
+@media(max-width:760px){
+  .bfs-workspace{grid-template-columns:minmax(0,1fr)}
+  .bfs-divider[data-divider=lesson]{display:none}
 }

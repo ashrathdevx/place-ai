@@ -118,20 +118,65 @@ export function mountBfs(main) {
       </section>
       <div class="bfs-links"><a href="/visualize">All topics</a><a href="/visualize?topic=bfs&amp;lab=classic">Custom inputs and code practice</a></div>
     </aside>
+    <div class="bfs-divider" data-divider="lesson" role="separator" aria-label="Resize lesson panel" aria-controls="bfs-lesson" aria-orientation="vertical" tabindex="0"></div>
     <section class="bfs-work" aria-label="Interactive trace">
       <header class="bfs-bar"><strong>Interactive trace</strong>
         <button data-action="lesson" aria-controls="bfs-lesson" aria-expanded="false">Lesson</button>
         <div class="bfs-languages" aria-label="Code language" role="group">${Object.entries(lessonLanguages).map(([id,label])=>`<button data-language="${id}">${label}</button>`).join('')}</div>
         <button data-action="code" aria-controls="bfs-code" aria-expanded="false">Code</button>
-        <button data-action="focus" aria-pressed="false">Expand visualizer</button>
       </header>
-      <div class="bfs-content"><section id="bfs-code" aria-label="Algorithm code"><pre><code></code></pre></section>
+      <div class="bfs-content"><section id="bfs-code" aria-label="Algorithm code"><pre><code></code></pre></section><div class="bfs-divider" data-divider="code" role="separator" aria-label="Resize code panel" aria-controls="bfs-code" aria-orientation="vertical" tabindex="0"></div>
         <div class="bfs-canvas"><div class="bfs-canvas-bar"><h2 data-caption-title></h2><div role="group" aria-label="Graph zoom"><button data-action="zoom-out" aria-label="Zoom out">−</button><button data-action="zoom-fit" aria-label="Fit graph">Fit</button><button data-action="zoom-in" aria-label="Zoom in">+</button></div></div><div class="bfs-graph-scroll" tabindex="0" aria-label="Graph canvas"><div data-graph></div></div><div class="bfs-queue"><strong>Queue · Front → Back</strong><div data-queue></div></div><p class="bfs-caption" data-caption aria-live="polite"></p><p data-output></p></div>
       </div>
       <div class="bfs-controls"><button data-action="previous">Previous</button><button data-action="play">Play</button><button data-action="next">Next</button><output data-count></output><input type="range" min="0" value="0" aria-label="Execution timeline"><label>Speed <select aria-label="Playback speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label></div>
     </section></div>`;
   const $ = selector => main.querySelector(selector);
   const shell=$('.bfs-workspace'), slider=$('input[type="range"]'), code=$('#bfs-code code');
+  // Size changes affect only layout, so playback and focus stay intact.
+  function bindDivider(name, container, initial, min, max) {
+    const divider=$('[data-divider="'+name+'"]');
+    let width=initial;
+    const key='place-bfs-'+name+'-width';
+    try{const value=localStorage.getItem(key);if(value!==null&&Number.isFinite(Number(value)))width=Number(value);}catch{}
+    function resize(value){
+      width=Math.max(min,Math.min(max,Math.round(value)));
+      container.style.setProperty('--bfs-'+name+'-width',width+'%');
+      divider.setAttribute('aria-valuenow',width);
+      divider.setAttribute('aria-valuetext',width+' percent');
+    }
+    function save(){try{localStorage.setItem(key,String(width));}catch{}}
+    divider.setAttribute('aria-valuemin',min);
+    divider.setAttribute('aria-valuemax',max);
+    resize(width);
+    divider.addEventListener('pointerdown',event=>{
+      if(event.button!==0||!event.isPrimary)return;
+      divider.focus({preventScroll:true});
+      divider.setPointerCapture(event.pointerId);
+      divider.dataset.dragging='true';
+    });
+    divider.addEventListener('pointermove',event=>{
+      if(!divider.hasPointerCapture(event.pointerId))return;
+      const bounds=container.getBoundingClientRect();
+      if(bounds.width>0)resize((event.clientX-bounds.left)/bounds.width*100);
+    });
+    divider.addEventListener('lostpointercapture',()=>{delete divider.dataset.dragging;save();});
+    divider.addEventListener('dblclick',()=>{resize(initial);save();});
+    divider.addEventListener('keydown',event=>{
+      const next={ArrowLeft:width-2,ArrowRight:width+2,Home:min,End:max}[event.key];
+      if(next===undefined)return;
+      event.preventDefault();resize(next);save();
+    });
+  }
+  bindDivider('lesson',shell,35,15,48);
+  bindDivider('code',$('.bfs-content'),29,15,50);
+  const desktopCode=matchMedia('(min-width:1061px)');
+  const codeToggle=$('[data-action="code"]');
+  function updateCodeToggle(){
+    const visible=desktopCode.matches!==shell.classList.contains('bfs-code-open');
+    codeToggle.setAttribute('aria-expanded',String(visible));
+  }
+  desktopCode.addEventListener('change',updateCodeToggle);
+  updateCodeToggle();
   const stop=()=>{clearTimeout(timer);timer=null;playing=false;};
   function drawGraph(frame) {
     const active=frame.label==='Visit'?frame.values[frame.active[0]]:null;
@@ -230,13 +275,7 @@ export function mountBfs(main) {
         else{if(step===frames.length-1)step=0;playing=true;tick();}
         render();break;
       case 'lesson':toggle(button,'lesson');break;
-      case 'code':toggle(button,'code');break;
-      case 'focus':{
-        const wide=shell.classList.toggle('bfs-focus');
-        button.setAttribute('aria-pressed',String(wide));
-        button.textContent=wide?'Restore layout':'Expand visualizer';
-        break;
-      }
+      case 'code':shell.classList.toggle('bfs-code-open');updateCodeToggle();break;
       case 'zoom-out':zoom=Math.max(1,zoom-.25);renderZoom();break;
       case 'zoom-in':zoom=Math.min(2,zoom+.25);renderZoom();break;
       case 'zoom-fit':zoom=1;renderZoom();break;
