@@ -27,9 +27,9 @@ const fieldLabel={array:'Values',matrix:'Matrix rows (separate with semicolons)'
 const supportedCpp={arrays:'array-sum','binary-search':'binary-search',stack:'balanced-brackets',bfs:'shortest-path'};
 const initialLang=()=>read('place-visual-native-language','cpp')==='c'?'c':'cpp';
 
-export function mountTopicCode(root,t,visualArgs,{autoLoad=false}={}){
+export function mountTopicCode(root,t,visualArgs,{autoLoad=false,language:preferredLanguage,onLanguageChange}={}){
   const options=scenarios(t).map(item=>nativeCase(t,item));
-  let language=initialLang(), selected=options[0], current=read(key(t.id,language),starter(language));
+  let language=preferredLanguage==='c'||preferredLanguage==='cpp'?preferredLanguage:initialLang(), selected=options[0], current=read(key(t.id,language),starter(language));
   let editor, changeListener, pasteListener, disposed=false, compiler, runner, cancelPending, sequence=0, saved=null, pending=false, lastSignal=-Infinity;
   root.innerHTML='<section class="vc-lab" aria-label="Topic code"><header class="vc-header"><div><span class="vw-kicker">PRACTICE</span><h2>Try it in code</h2><p data-task></p></div><label>Language <select data-language><option value="cpp">C++20</option><option value="c">C17</option></select></label></header><div class="vc-case-controls"><label>Scenario <select data-case></select></label><button type="button" data-visual>Use visual input</button></div><form class="vc-custom" hidden><label>'+fieldLabel[t.format]+'<input name="values" maxlength="350" required></label>'+(t.defaults[1]==null?'':'<label><span data-extra-label></span><input name="extra" maxlength="32" required></label>')+'<button type="submit">Load scenario</button></form><p class="vc-io" data-guide></p><div class="vc-contract"><section><h3>Standard input</h3><pre data-input></pre></section><section><h3>Expected output</h3><pre data-expected></pre></section></div><div class="vc-editor-box"><div class="vc-editor-label"><b>Solution</b><small>Draft saved on this browser</small></div><div data-monaco hidden></div><label class="vc-fallback"><span class="vw-sr">Solution code</span><textarea spellcheck="false" maxlength="16000"></textarea></label></div><div class="vc-run"><button type="button" data-run>Run scenario</button><button type="button" data-all>Check examples</button><button type="button" data-stop hidden>Stop</button></div><small>Runs in this browser. The first run downloads about 26 MB of compiler files.</small><p class="vc-notice" role="status" data-notice></p><div class="vc-results" data-results></div>'+(supportedCpp[t.id]?'<p class="vc-cpp"><a href="/arena/problems/'+supportedCpp[t.id]+'">Open related Arena problem →</a></p>':'')+'</section>';
   const $=selector=>root.querySelector(selector);
@@ -134,6 +134,7 @@ export function mountTopicCode(root,t,visualArgs,{autoLoad=false}={}){
     stop();save(key(t.id,language),editor?.getValue()??fallback.value);
     language=langMenu.value==='c'?'c':'cpp';
     save('place-visual-native-language',language);
+    onLanguageChange?.(language);
     current=read(key(t.id,language),starter(language));
     fallback.value=current;
     if(editor){window.monaco.editor.setModelLanguage(editor.getModel(),language);editor.setValue(current);}

@@ -433,3 +433,6 @@ body.vw-route:has(.vw-page[data-library=true]) #header{background:#08090a;border
 .vw-execution small{font-size:.72rem;line-height:1.35}
 .vw-execution li[data-active]> *{border-color:var(--vw-mint);background:color-mix(in srgb,var(--vw-mint) 14%,transparent)}
 @media(max-width:1050px){.vw-execution-grid{grid-template-columns:minmax(0,1fr)}.vw-execution ol{grid-auto-flow:column;grid-auto-columns:minmax(7rem,1fr);overflow-x:auto}.vw-execution li>button,.vw-execution li>div{height:100%}}
+
+.vw-language{display:inline-flex;align-items:center;gap:.45rem;font-size:.82rem}
+.vw-language select{max-width:100%;background:var(--vw-panel);color:inherit;border:1px solid var(--vw-line);border-radius:6px;padding:.38rem .5rem}

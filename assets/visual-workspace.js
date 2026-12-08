@@ -2,6 +2,7 @@ import {alternateDiagram,formatOptions,formatLabel,formatHint,formatThumbnail,se
 import {createVisualExample,visualStyles,styleId} from './visual-generator.js';
 import {growthSizes} from './visual-foundations.js';
 import {topics,groups,lookup,defaultTopic,examples,compareOptions,lessonFor,lessonTopics,explain} from './visual-registry.js';
+import {languageLesson,lessonLanguages} from './visual-language.js';
 import {teaching} from './visual-lessons.js';
 import {trace,ints} from './visual-engine.js';
 import {mountBinaryReplay} from './binary-replay.js';
@@ -126,6 +127,21 @@ export function mountVisualWorkspace(main) {
   const query=new URLSearchParams(location.search);
   const isCatalog=q=>!q.has('topic')&&!q.has('input')&&!['binary-replay','generate'].includes(q.get('mode'));
   let library=isCatalog(query), toolsOpen=false, playbackOpen=false, labView='trace', disposeCode=null, codeToken=0, codeCase=null;
+  let language=read('lesson-language',null);
+  if(!Object.hasOwn(lessonLanguages,language)){
+    try{language=localStorage.getItem('place-visual-native-language')==='c'?'c':'cpp';}
+    catch{language='cpp';}
+  }
+  function selectLanguage(next){
+    if(!Object.hasOwn(lessonLanguages,next))return;
+    language=next;
+    set('lesson-language',language);
+    const menu=$('[data-lesson-language]');
+    if(menu)menu.value=language;
+    const open=$('.vw-note-detail')?.open;
+    renderLesson();
+    if(open&&lessonTab==='Learn')$('.vw-note-detail').open=true;
+  }
   let showValues=read('value-colors',true)!==false;
   const unknown=query.has('topic')&&!lookup(query.get('topic'));if(unknown)library=true;
   let topic=lookup(query.get('topic')??'')??(query.get('mode')==='binary-replay'?lookup('binary-search'):defaultTopic), lessonTab='Learn', mode=query.get('mode')==='generate'?'Generate Visual':'Explore', mobile=query.get('mode')==='generate'?'visual':'learn', compare=null, independent=false;
@@ -236,7 +252,7 @@ export function mountVisualWorkspace(main) {
     layout.hidden=library;
     if(library){renderCatalog();return;}
     const i=topics.indexOf(topic), previous=topics[i-1], next=topics[i+1];
-    $('.vw-toolbar').innerHTML='<div><p class="vw-path"><a href="/visualize" data-catalog>← All topics</a> <span>/</span> '+esc(groups[topic.group])+'</p><h1 class="vw-topic" tabindex="-1">'+esc(topic.title)+'</h1><small>'+topic.difficulty+' · '+topic.minutes+' min</small></div><div class="vw-top-actions">'+btn(focus?'Exit focus':'Focus view','focus','aria-pressed="'+focus+'"')+btn(progress[topic.id]?.book?'Bookmarked':'Bookmark','book','aria-pressed="'+Boolean(progress[topic.id]?.book)+'"')+'<details class="vw-topic-nav"><summary>Topic options</summary><div>'+(previous?'<a href="'+href(previous.id)+'" data-topic="'+previous.id+'">← '+esc(previous.title)+'</a>':'')+(next?'<a href="'+href(next.id)+'" data-topic="'+next.id+'">'+esc(next.title)+' →</a>':'')+btn(showTheory?'Hide lesson':'Show lesson','collapse')+'</div></details></div>';
+    $('.vw-toolbar').innerHTML='<div><p class="vw-path"><a href="/visualize" data-catalog>← All topics</a> <span>/</span> '+esc(groups[topic.group])+'</p><h1 class="vw-topic" tabindex="-1">'+esc(topic.title)+'</h1><small>'+topic.difficulty+' · '+topic.minutes+' min</small></div><div class="vw-top-actions"><label class="vw-language">Language <select data-lesson-language>'+Object.entries(lessonLanguages).map(([id,label])=>'<option value="'+id+'"'+(id===language?' selected':'')+'>'+label+'</option>').join('')+'</select></label>'+btn(focus?'Exit focus':'Focus view','focus','aria-pressed="'+focus+'"')+btn(progress[topic.id]?.book?'Bookmarked':'Bookmark','book','aria-pressed="'+Boolean(progress[topic.id]?.book)+'"')+'<details class="vw-topic-nav"><summary>Topic options</summary><div>'+(previous?'<a href="'+href(previous.id)+'" data-topic="'+previous.id+'">← '+esc(previous.title)+'</a>':'')+(next?'<a href="'+href(next.id)+'" data-topic="'+next.id+'">'+esc(next.title)+' →</a>':'')+btn(showTheory?'Hide lesson':'Show lesson','collapse')+'</div></details></div>';
     page.dataset.live=String(topic.group==='basics'&&mode==='Explore');page.dataset.focus=String(focus);layout.dataset.collapsed=String(!showTheory);layout.dataset.panel=mobile;
     buttonState($('[data-action="panel-learn"]'),mobile==='learn');buttonState($('[data-action="panel-visual"]'),mobile==='visual');
     $('.vw-tabs').innerHTML=tabbar(panes,lessonTab,'lesson');
@@ -259,11 +275,16 @@ export function mountVisualWorkspace(main) {
     buttonState($('[data-action="view-trace"]'),!coding);
     buttonState($('[data-action="view-code"]'),coding);
     if(!coding||root.firstChild)return;
+    if(language==='python'){
+      const [, ,rule,code]=languageLesson(topic.id,language,teaching[topic.id]);
+      root.innerHTML='<section class="vc-lab" aria-label="Python example"><h2>Python example</h2><p>'+esc(rule)+'</p><pre tabindex="0"><code>'+esc(code)+'</code></pre><p>Run this excerpt in a Python environment with the input from the worked example.</p></section>';
+      return;
+    }
     const token=++codeToken;
     root.textContent='Opening the code editor…';
     void import('./visual-code.js').then(({mountTopicCode})=>{
       if(token!==codeToken)return;
-      disposeCode=mountTopicCode(root,topic,codeCase??args,{autoLoad:Boolean(codeCase)||String(args)!==String(topic.defaults)});
+      disposeCode=mountTopicCode(root,topic,codeCase??args,{autoLoad:Boolean(codeCase)||String(args)!==String(topic.defaults),language,onLanguageChange:selectLanguage});
     }).catch(()=>{if(token===codeToken)root.textContent='The code editor could not load. Refresh to retry.';});
   }
   function renderLesson(){
@@ -282,12 +303,12 @@ export function mountVisualWorkspace(main) {
       dest.innerHTML='<h3>Complexity lab</h3>'+(t.cost?'<dl class="vw-complexity">'+['Best time','Average time','Worst time','Auxiliary space'].map((label,i)=>'<div><dt>'+label+'</dt><dd>'+esc(t.cost[i])+'</dd></div>').join('')+'</dl>':'<p>This is a concept model, not an algorithm with a growth rate.</p>')+'<p>'+esc(t.spaceNote??'Big O describes how work or memory grows. It excludes visualization snapshots and is not a wall-clock measurement.')+'</p><label>Input size <output data-n>8</output><input data-complex type="range" min="2" max="16" value="8"></label><div data-chart></div><h4>Measured teaching steps</h4><p data-counts></p>';
       const slider=dest.querySelector('[data-complex]');slider.oninput=()=>chart(Number(slider.value));chart(8);return;
     }
-    const [definition,example,rule,code]=teaching[t.id];
+    const [definition,example,rule,code]=languageLesson(t.id,language,teaching[t.id]);
     const section=(title,body)=>'<section class="vw-instruction"><div><h3>'+title+'</h3>'+body+'</div></section>';
     dest.innerHTML='<div class="vw-sequence">'+
       section('Definition','<p class="vw-definition">'+esc(definition)+'</p>')+
       section('Worked example','<p>'+esc(example)+'</p>'+btn('Load this example','lesson-example'))+
-      '<details class="vw-note-detail"><summary>Why it works and sample code</summary><p>'+esc(rule)+'</p><pre tabindex="0"><code>'+esc(code)+'</code></pre>'+btn('Try it in code','open-code')+'</details></div>'+
+      '<details class="vw-note-detail"><summary>Why it works · '+esc(lessonLanguages[language])+' example</summary><p>'+esc(rule)+'</p><pre tabindex="0"><code>'+esc(code)+'</code></pre>'+btn(language==='python'?'View Python example':'Try it in '+lessonLanguages[language],'open-code')+'</details></div>'+
       (l?'<details class="vw-note-detail"><summary>Self-check: '+esc(l[5])+'</summary><p>'+esc(l[6])+'</p></details><a class="vw-notes-link" href="/learn?topic='+l[0]+'">Full lesson notes →</a>':'');
 
   }
@@ -619,6 +640,14 @@ export function mountVisualWorkspace(main) {
   });
   main.addEventListener('change',e=>{
     const node=e.target;
+    if(node.matches('[data-lesson-language]')){
+      const input=codeCase;
+      clearCode();
+      codeCase=input;
+      selectLanguage(node.value);
+      syncLab();
+      return;
+    }
     if(mode==='Generate Visual'&&node.matches('.vw-generate select[name="topic"]')){
       const next=lookup(node.value)??topic;
       generatorTopic=next.id;requestedLayout='auto';
