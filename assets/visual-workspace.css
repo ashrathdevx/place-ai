@@ -421,3 +421,15 @@ body.vw-route:has(.vw-page[data-library=true]) #header{background:#08090a;border
 @keyframes vwActivateCall{from{opacity:.35;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
 .vw-call-layout:is([data-call-action=enter],[data-call-action=return]) li[data-top=true]{animation:vwActivateCall 150ms ease-out both}
 @media(prefers-reduced-motion:reduce){.vw-call-layout li[data-top=true]{animation:none!important}}
+
+/* Keep the operation and the diagram in view together during playback. */
+.vw-execution-grid{display:grid;grid-template-columns:minmax(9rem,0.34fr) minmax(0,1fr);gap:12px;align-items:start;padding:0 12px 12px}
+.vw-execution-visual{min-width:0}
+.vw-execution{min-width:0;padding:8px;border:1px solid var(--vw-line);border-radius:8px}
+.vw-execution h4{margin:4px 6px 8px;font-size:.82rem}
+.vw-execution ol{display:grid;gap:4px;list-style:none;margin:0;padding:0}
+.vw-execution li>button,.vw-execution li>div{display:grid;gap:3px;width:100%;padding:7px;text-align:left;border:1px solid transparent;border-radius:5px;background:transparent;color:inherit}
+.vw-execution b{font:700 .77rem var(--vw-mono)}
+.vw-execution small{font-size:.72rem;line-height:1.35}
+.vw-execution li[data-active]> *{border-color:var(--vw-mint);background:color-mix(in srgb,var(--vw-mint) 14%,transparent)}
+@media(max-width:1050px){.vw-execution-grid{grid-template-columns:minmax(0,1fr)}.vw-execution ol{grid-auto-flow:column;grid-auto-columns:minmax(7rem,1fr);overflow-x:auto}.vw-execution li>button,.vw-execution li>div{height:100%}}

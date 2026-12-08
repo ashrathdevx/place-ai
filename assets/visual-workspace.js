@@ -283,12 +283,11 @@ export function mountVisualWorkspace(main) {
       const slider=dest.querySelector('[data-complex]');slider.oninput=()=>chart(Number(slider.value));chart(8);return;
     }
     const [definition,example,rule,code]=teaching[t.id];
-    const section=(i,title,body)=>'<section class="vw-instruction"><span class="vw-number" aria-hidden="true">'+i+'</span><div><h3>'+title+'</h3>'+body+'</div></section>';
+    const section=(title,body)=>'<section class="vw-instruction"><div><h3>'+title+'</h3>'+body+'</div></section>';
     dest.innerHTML='<div class="vw-sequence">'+
-      section('01','Definition','<p class="vw-definition">'+esc(definition)+'</p><div class="vw-anchor"><span>Remember</span><p>'+esc(t.idea)+'</p></div>')+
-      section('02','Worked example','<p>'+esc(example)+'</p>'+btn('Load this example','lesson-example'))+
-      section('03','Logic & code','<p>'+esc(rule)+'</p><pre tabindex="0"><code>'+esc(code)+'</code></pre>'+btn('Try it in code','open-code'))+
-      section('04','Execution map','<p>'+(t.group==='basics'?'Jump to a phase to see the setup, rule, or result.':'Jump to an operation, or use Next in the visualizer. The current operation is marked here.')+'</p><ol class="vw-code">'+['Ready',...t.steps,'Done'].map(x=>'<li data-op="'+x+'">'+btn('<span></span><b>'+esc(x)+'</b><code>'+esc(explain(t,x))+'</code>','jump-op','data-value="'+x+'" aria-label="Jump to '+x+'" '+(frames.some(f=>f.label===x)?'':'disabled'))+'</li>').join('')+'</ol>')+'</div>'+
+      section('Definition','<p class="vw-definition">'+esc(definition)+'</p>')+
+      section('Worked example','<p>'+esc(example)+'</p>'+btn('Load this example','lesson-example'))+
+      '<details class="vw-note-detail"><summary>Why it works and sample code</summary><p>'+esc(rule)+'</p><pre tabindex="0"><code>'+esc(code)+'</code></pre>'+btn('Try it in code','open-code')+'</details></div>'+
       (l?'<details class="vw-note-detail"><summary>Self-check: '+esc(l[5])+'</summary><p>'+esc(l[6])+'</p></details><a class="vw-notes-link" href="/learn?topic='+l[0]+'">Full lesson notes →</a>':'');
 
   }
@@ -365,7 +364,18 @@ export function mountVisualWorkspace(main) {
     const valueLegend=Object.entries(valueLabels).filter(([id])=>usedBands.has(id)).map(([id,label])=>'<span data-value-band="'+id+'">'+label+'</span>').join('');
     const legend=Object.entries(stateLabels).filter(([key])=>activeTones.has(key)).map(([key,label])=>'<span data-tone="'+key+'">'+label+'</span>').join('');
 
-    return '<section class="vw-scene" data-model="'+(f.kind==='foundation-bars'?'true':'false')+'" data-traversal="'+Boolean(f.traversal)+'" aria-label="'+esc(t.title)+' trace"><div class="vw-hud"><div><small>'+esc(second?'SECOND TRACE':'WHAT TO NOTICE')+'</small><strong>'+esc(t.title)+'</strong></div><span class="vw-chip" data-tone="'+(f.invalid?'invalid':activeState(f))+'">'+esc(f.invalid?'Out of bounds':f.label)+'</span></div><div class="vw-message" aria-live="'+(playing?'off':'polite')+'">'+esc(f.message)+'</div><div class="vw-canvas"  tabindex="0" aria-label="Visualization canvas. Scroll to pan when zoomed."><div class="vw-diagram" style="--vw-span:'+zoom*100+'%;--vw-zoom:'+zoom+';font-size:'+zoom+'em">'+diagram(f,positions,t,showValues,activeLayout,second?other[0]:frames[0])+'</div></div><div class="vw-visual-key" aria-label="Visual state key">'+(legend||(f.label==='Ready'?'<span>Starting state</span>':'<span>No highlighted values</span>'))+'</div>'+(valueLegend?'<div class="vw-value-key" aria-label="Number color key"><b>Values</b>'+valueLegend+'</div>':'')+(f.traversal&&!second?treeLab(f,activeLayout==='calls'):'')+'<dl class="vw-metrics"><div><dt>Teaching steps</dt><dd>'+f.count+'</dd></div>'+stat.map(([key,val])=>'<div><dt>'+esc(key.replace(/^\w/,ch=>ch.toUpperCase()))+'</dt><dd>'+esc(val)+'</dd></div>').join('')+'</dl></section>';
+    const trace = second ? other : frames;
+    const operations = [...new Set(['Ready', ...t.steps, f.label, 'Done'])];
+    const execution = '<aside class="vw-execution" aria-label="Execution steps"><h4>Execution</h4><ol>' +
+      operations.filter(label => trace.some(frame => frame.label === label)).map(label => {
+        const active = label === f.label;
+        const description = '<b>'+esc(label)+'</b><small>'+esc(explain(t,label))+'</small>';
+        const attrs = active ? ' aria-current="step"' : '';
+        return '<li'+(active?' data-active="true"':'')+'>'+
+          (second ? '<div'+attrs+'>'+description+'</div>' : btn(description,'jump-op','data-value="'+esc(label)+'"'+attrs))+
+          '</li>';
+      }).join('') + '</ol></aside>';
+    return '<section class="vw-scene" data-model="'+(f.kind==='foundation-bars'?'true':'false')+'" data-traversal="'+Boolean(f.traversal)+'" aria-label="'+esc(t.title)+' trace"><div class="vw-hud"><div><small>'+esc(second?'SECOND TRACE':'WHAT TO NOTICE')+'</small><strong>'+esc(t.title)+'</strong></div><span class="vw-chip" data-tone="'+(f.invalid?'invalid':activeState(f))+'">'+esc(f.invalid?'Out of bounds':f.label)+'</span></div><div class="vw-execution-grid">'+execution+'<div class="vw-execution-visual"><div class="vw-message" aria-live="'+(playing?'off':'polite')+'">'+esc(f.message)+'</div><div class="vw-canvas"  tabindex="0" aria-label="Visualization canvas. Scroll to pan when zoomed."><div class="vw-diagram" style="--vw-span:'+zoom*100+'%;--vw-zoom:'+zoom+';font-size:'+zoom+'em">'+diagram(f,positions,t,showValues,activeLayout,second?other[0]:frames[0])+'</div></div><div class="vw-visual-key" aria-label="Visual state key">'+(legend||(f.label==='Ready'?'<span>Starting state</span>':'<span>No highlighted values</span>'))+'</div>'+(valueLegend?'<div class="vw-value-key" aria-label="Number color key"><b>Values</b>'+valueLegend+'</div>':'')+(f.traversal&&!second?treeLab(f,activeLayout==='calls'):'')+'<dl class="vw-metrics"><div><dt>Teaching steps</dt><dd>'+f.count+'</dd></div>'+stat.map(([key,val])=>'<div><dt>'+esc(key.replace(/^\w/,ch=>ch.toUpperCase()))+'</dt><dd>'+esc(val)+'</dd></div>').join('')+'</dl></div></div></section>';
   }
   function draftPreview(){
     if(draftError)return '<div class="vw-preview-empty" role="status"><b>Check your input</b><p>'+esc(draftError)+'</p><button type="submit" form="vw-generated-input" disabled>Play this example</button></div>';
@@ -385,7 +395,9 @@ export function mountVisualWorkspace(main) {
     stage.classList.toggle('is-compare',Boolean(compare&&other.length));
     const next=frames[step+1];
     const choices=next?[...new Set([next.label,...topic.steps])].slice(0,3).sort():[];
+    const focusedOperation = stage.contains(document.activeElement) && document.activeElement.dataset.action==='jump-op' ? document.activeElement.dataset.value : null;
     stage.innerHTML=scene(f,topic)+(compare&&other.length?scene(other[independent?otherStep:Math.min(step,other.length-1)],compare,true):'')+(mode==='Explore'&&prediction&&next?'<details class="vw-prediction"><summary>What will happen next?</summary><p>Pick the next action, or reveal it.</p><div class="vw-field-actions">'+(choices.length>1?choices.map(label=>btn(esc(label),'predict-answer','data-value="'+esc(label)+'"')).join(''):'')+btn('Reveal next step','reveal')+'</div></details>':'');
+    if(focusedOperation!==null) [...stage.querySelectorAll('[data-action="jump-op"]')].find(el=>el.dataset.value===focusedOperation)?.focus({preventScroll:true});
     [...stage.querySelectorAll('.vw-canvas')].forEach((el,i)=>{if(old[i]){el.scrollLeft=old[i][0];el.scrollTop=old[i][1];}});
     const total=other.length&&!independent?Math.max(frames.length,other.length):frames.length;
     $('[data-steps]').textContent='Step '+(step+1)+' / '+total;
@@ -395,11 +407,6 @@ export function mountVisualWorkspace(main) {
     const end=other.length&&!independent?Math.max(frames.length,other.length)-1:frames.length-1;
     for(const action of ['reset','prev'])$('[data-action="'+action+'"]').disabled=step===0;
     for(const action of ['next','end'])$('[data-action="'+action+'"]').disabled=step>=end;
-    $('.vw-code')?.querySelectorAll('[data-op]').forEach(el=>{
-      const active=el.dataset.op===f.label, button=el.querySelector('button');
-      el.dataset.active=String(active);
-      if(active)button.setAttribute('aria-current','step');else button.removeAttribute('aria-current');
-    });
     const counts=$('[data-counts]');if(counts)counts.textContent=f.count+' teaching steps so far.'+(typeof f.vars?.comparisons==='number'?' '+f.vars.comparisons+' value comparisons and '+f.vars.writes+' array writes.':'');
   }
   function move(to,manual=true){
@@ -460,7 +467,7 @@ export function mountVisualWorkspace(main) {
       case 'view-trace':labView='trace';clearCode();render();break;
       case 'tools':toolsOpen=!toolsOpen;$('#vw-mode-tools').hidden=!toolsOpen;buttonState($('[data-action="tools"]'),toolsOpen);$('[data-action="tools"]').setAttribute('aria-expanded',String(toolsOpen));$('[data-action="tools"]').textContent=toolsOpen?'Hide tools':'More tools';break;
       case 'playback':playbackOpen=!playbackOpen;buildControls();renderFrame();$('[data-action="playback"]').focus({preventScroll:true});break;
-      case 'jump-op':{let index=frames.findIndex((f,i)=>i>step&&f.label===value);if(index<0)index=frames.findIndex(f=>f.label===value);if(index>=0){move(index);if(matchMedia('(max-width:780px)').matches){mobile='visual';render();$('.vw-visual').scrollIntoView({block:'start'});}}break;}
+      case 'jump-op':{let index=frames.findIndex((f,i)=>i>step&&f.label===value);if(index<0)index=frames.findIndex(f=>f.label===value);if(index>=0)move(index);break;}
       case 'lesson-example':labView='trace';clearCode();compare=null;other=[];mode='Explore';mobile='visual';make(topic.defaults);$('.vw-visual').scrollIntoView({block:'nearest'});$('.vw-transport [data-action="next"]').focus({preventScroll:true});break;
       case 'lesson':lessonTab=value;$('.vw-tabs').innerHTML=tabbar(panes,value,'lesson');renderLesson();renderFrame();break;
       case 'mode':ready();mode=value;if(value==='Generate Visual')draftApplied=false;if(mode!=='Compare'){compare=null;other=[];}render();status('');break;
