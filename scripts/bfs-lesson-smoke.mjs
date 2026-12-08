@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {graph, graphInput, trace} from '../assets/visual-engine.js';
+
+const base=process.env.BASE_URL??'http://127.0.0.1:4173';
+const run=(edges,start,vertices)=>trace(graph('bfs'),graphInput(edges,start,vertices));
+assert.deepEqual(run('A-B B-C C-A','A','A B C').at(-1).seen,['A','B','C']);
+assert.equal(run('A-B','A','A B C').at(-1).distances.C,undefined);
+assert.deepEqual(run('','A','A').at(-1).seen,['A']);
+assert.throws(()=>run('A-C','A','A B'),/endpoint/);
+const browser=await chromium.launch({channel:'chrome'});
+try{
+  const page=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'});
+  const errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.goto(base+'/visualize?topic=bfs');
+  await page.getByText('Take B from the front of the queue. C is next.').waitFor();
+  const selected=()=>page.locator('.bfs-line[aria-current=step]').innerText();
+  assert.match(await selected(),/queue.popleft/);
+  await page.getByRole('button',{name:'C++',exact:true}).click();
+  assert.match(await selected(),/queue.pop/);
+  await page.getByRole('button',{name:'C',exact:true}).click();
+  assert.match(await selected(),/front\+\+/);
+  const divider=page.getByRole('separator',{name:'Resize lesson panel'});
+  await divider.focus();await page.keyboard.press('ArrowLeft');
+  assert.equal(await divider.getAttribute('aria-valuenow'),'33');
+  await page.getByRole('button',{name:'Edit example'}).click();
+  await page.getByRole('button',{name:'Disconnected graph'}).click();
+  await page.getByRole('button',{name:'Load example'}).click();
+  const timeline=page.getByRole('slider',{name:'Execution timeline'});
+  await timeline.focus();await page.keyboard.press('End');
+  assert.match(await page.locator('[data-distances]').innerText(),/D unreachable/);
+  await page.keyboard.press('Home');
+  await page.getByText('Predict next step').click();
+  await page.getByRole('button',{name:'Next',exact:true}).click();
+  await page.getByText('Which node leaves the queue next?').waitFor();
+  assert.equal(await timeline.inputValue(),'0');
+  await page.getByRole('button',{name:'Reveal',exact:true}).click();
+  assert.match(await page.locator('.bfs-prediction [role=status]').innerText(),/Visit A/);
+  await page.getByRole('button',{name:'Continue',exact:true}).click();
+  assert.equal(await timeline.inputValue(),'1');
+  await page.getByText('Predict next step').click();
+  await page.getByRole('button',{name:'Visualize sample for Shortest Path in an Unweighted Graph'}).click();
+  await timeline.focus();await page.keyboard.press('End');
+  assert.match(await page.locator('[data-output]').innerText(),/A → B → D → E \(3 edges\)/);
+  await page.getByRole('button',{name:'Visualize sample for Binary Tree Level Order Traversal'}).click();
+  await timeline.focus();await page.keyboard.press('End');
+  assert.match(await page.locator('[data-output]').innerText(),/A \| B, C \| D, E, F/);
+  for(const topic of ['binary-search','inorder','dfs','combinations']){
+    await page.goto(base+'/visualize?topic='+topic);
+    await page.getByText('Worked example',{exact:true}).waitFor();
+    await page.getByText('Edit example',{exact:true}).click();
+    await page.locator('.vw-inline-edit input').first().waitFor();
+  }
+  await page.getByRole('button',{name:'Next step'}).click();
+  await page.locator('.vw-pascal [data-role=result]').waitFor();
+  assert.deepEqual(errors,[]);
+  const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+  await mobile.goto(base+'/visualize?topic=bfs');
+  await mobile.getByRole('button',{name:'Lesson',exact:true}).click();
+  await mobile.getByRole('heading',{name:'Breadth-First Search'}).waitFor();
+  await mobile.getByRole('button',{name:'Lesson',exact:true}).click();
+  await mobile.getByRole('button',{name:'Code',exact:true}).click();
+  await mobile.getByRole('region',{name:'Algorithm code'}).waitFor();
+  assert.equal(await mobile.getByRole('slider',{name:'Execution timeline'}).inputValue(),'4');
+  assert(await mobile.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  console.log('BFS desktop and mobile, four shared topic families, and graph edge cases passed.');
+}finally{await browser.close();}

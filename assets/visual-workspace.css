@@ -554,3 +554,22 @@ body.bfs-route #header,body.bfs-route #footer{display:none}
   .bfs-workspace{grid-template-columns:minmax(0,1fr)}
   .bfs-divider[data-divider=lesson]{display:none}
 }
+
+.bfs-canvas{grid-template-rows:auto minmax(130px,1fr) auto auto auto auto;overflow:auto}
+.bfs-readouts{font-size:12px;line-height:1.45;color:var(--quiet)}
+.bfs-readouts [data-output]{font-weight:650;color:var(--ink)}
+.bfs-prediction{border-top:1px solid var(--rule);padding-top:6px;font-size:13px}
+.bfs-prediction button,.bfs-presets button{margin:4px 4px 0 0}
+.bfs-canvas svg [data-state=Unreachable] circle{stroke:#898989;stroke-dasharray:3 3}
+.bfs-edit{color:var(--ink);background:#111;border:1px solid #555;border-radius:10px;width:min(30rem,calc(100% - 24px));max-height:90dvh;padding:18px}
+.bfs-edit::backdrop{background:#000a}
+.bfs-edit label{display:grid;gap:4px;margin:10px 0}
+.bfs-edit input:not([type=checkbox]){width:100%;min-width:0}
+.bfs-edit [role=alert]{margin-bottom:8px}
+.vw-inline-edit{padding:8px 12px}
+.vw-inline-edit [role=alert]:empty{display:none}
+.vw-pascal b[data-role=source]{outline:1px dashed var(--vw-mint)}
+.vw-pascal b[data-role=result]{outline:2px solid var(--vw-mint)}
+.vw-trace-source{max-width:100%;overflow:auto;font-size:11px;margin:6px 0 0}
+.vw-trace-source span{display:block;min-width:max-content;padding:1px 3px}
+.vw-trace-source [aria-current=step]{background:color-mix(in srgb,var(--vw-mint) 18%,transparent);border-left:2px solid var(--vw-mint)}

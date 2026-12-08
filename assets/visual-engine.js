@@ -43,15 +43,15 @@ export function arrayRun(kind) {
         const active=kind==='two-pointer'?[lo,hi]:[i];
         const vars={lo,hi,index:i,target,value};
         comparisons++;
-        step('Compare',kind==='two-pointer'?v[lo]+' + '+v[hi]+' = '+value+'. Target '+target+'.':'Compare '+value+' at index '+i+' with target '+target+'.',active,vars,{range:[lo,hi]});
+        step('Compare',kind==='two-pointer'?v[lo]+' + '+v[hi]+' = '+value+'. Target '+target+'.':'Compare '+value+' at index '+i+' with target '+target+'.',active,vars,{range:[lo,hi],operation:'compare'});
         if(value===target){found=i;pair=active;break;}
         let reason;
         if(kind==='linear'){lo++;reason=value+' is not the target, so check the next slot.';}
         else if(value<target){lo=kind==='two-pointer'?lo+1:i+1;reason=kind==='two-pointer'?'This sum is too small. Moving the left pointer right can increase it.':value+' is below '+target+'. Values to its left are no larger, so rule out that half.';}
         else {hi=kind==='two-pointer'?hi-1:i-1;reason=kind==='two-pointer'?'This sum is too large. Moving the right pointer left can decrease it.':value+' is above '+target+'. Values to its right are no smaller, so rule out that half.';}
-        step('Narrow',lo<=hi?reason+' Keep indices '+lo+' through '+hi+'.':reason+' No candidates remain.',[],{lo,hi,target},{range:[lo,hi]});
+        step('Narrow',lo<=hi?reason+' Keep indices '+lo+' through '+hi+'.':reason+' No candidates remain.',[],{lo,hi,target},{range:[lo,hi],operation:value<target?'raise-low':'lower-high'});
       }
-      return step('Done',found<0?'No match was found.':kind==='two-pointer'?'Found a pair at indices '+pair.join(' and ')+'.':'Found the target at index '+found+'.',pair,{found,target},{range:[lo,hi]});
+      return step('Done',found<0?'No match was found.':kind==='two-pointer'?'Found a pair at indices '+pair.join(' and ')+'.':'Found the target at index '+found+'.',pair,{found,target},{range:[lo,hi],operation:found<0?'missing':'found'});
     }
     if(kind==='window'||kind==='kadane'){
       let sum=0,best=-Infinity,lo=0,win=[];
@@ -241,13 +241,19 @@ export function tree(kind){
     draw('Done','Visit order: '+order.join(' → ')+'.');
   };
 }
-export function graphInput(raw,startRaw) {
+export function graphInput(raw,startRaw,vertices=null) {
   const from=raw.trim().split(/[\s,]+/).filter(Boolean);
   const start=startRaw.trim().toUpperCase();
   if(!/^[A-H]$/.test(start)||from.length>20||from.some(x=>!/^[A-H][->][A-H](?::[1-9]\d?)?$/i.test(x)))throw Error('Use up to 20 edges like A-B, A>C or B-C:4, with vertices A through H.');
-  const nodes=new Set([start]), keys=new Set(), edges=[];
+  const explicit=vertices!==null;
+  const names=explicit?vertices.trim().toUpperCase().split(/[\s,]+/).filter(Boolean):[start];
+  if(explicit&&(!names.length||names.some(node=>!/^[A-H]$/.test(node))||new Set(names).size!==names.length))
+    throw Error('Vertices must be distinct letters A through H.');
+  const nodes=new Set(names), keys=new Set(), edges=[];
+  if(!nodes.has(start))throw Error('Start must be one of the listed vertices.');
   for(const token of from){
     const [pair,weight='1']=token.toUpperCase().split(':');const [a,dir,b]=pair;
+    if(explicit&&(!nodes.has(a)||!nodes.has(b)))throw Error('Every edge endpoint must be a listed vertex.');
     if(a===b)throw Error('Use distinct endpoints for each edge.');
     const key=dir==='>'?a+'>'+b:[a,b].sort().join('-');
     if(keys.has(key))throw Error('Remove repeated edge '+key+'.');
@@ -259,8 +265,8 @@ export function graph(kind){
   return ({nodes,edges,start},e)=>{
     const marked=new Set(),seen=new Set(),dist={[start]:0}, indices=Object.fromEntries(nodes.map((n,i)=>[n,i]));
     let inspected=0;
-    const pending=[start];
-    const draw=(label,msg,node,vars={})=>e(label,msg,nodes,node==null?[]:[indices[node]],{...vars,visited:seen.size,'edges inspected':inspected},{kind:'graph',edges,start,seen:[...seen],queue:kind==='bfs'?[...pending]:undefined,weighted:kind==='dijkstra'});
+    const pending=[start], parents={};
+    const draw=(label,msg,node,vars={})=>e(label,msg,nodes,node==null?[]:[indices[node]],{...vars,visited:seen.size,'edges inspected':inspected},{kind:'graph',edges,start,seen:[...seen],queue:kind==='bfs'?[...pending]:undefined,distances:kind==='bfs'?{...dist}:undefined,parents:kind==='bfs'?{...parents}:undefined,weighted:kind==='dijkstra'});
     const adj=new Map(nodes.map(n=>[n,[]]));
     for(const {a,b,directed,weight} of edges){adj.get(a).push([b,weight]);if(!directed)adj.get(b).push([a,weight]);}
     const neighbors=v=>adj.get(v);
@@ -289,7 +295,7 @@ export function graph(kind){
         inspected++;
         const next=dist[v]+(kind==='dijkstra'?w:1);
         if(kind==='dijkstra'?next<(dist[n]??Infinity):!marked.has(n)){
-          marked.add(n);dist[n]=next;if(!pending.includes(n))pending.push(n);
+          marked.add(n);dist[n]=next;parents[n]=v;if(!pending.includes(n))pending.push(n);
           draw('Add','Reach '+n+' via '+v+' with '+(kind==='dijkstra'?'total weight ':'distance ')+next+'.',n,{pending:pending.join(', ')});
         }
       }
@@ -325,8 +331,13 @@ export function hash({a,capacity},e){
 export function combinations({n,k},e){
   const vals=[];e('Ready','Build Pascal’s triangle through row '+n+'.',vals,[], {},{kind:'pascal'});
   for(let r=0;r<=n;r++){
-    vals.push(Array.from({length:r+1},(_,c)=>!c||c===r?1:vals[r-1][c-1]+vals[r-1][c]));
-    e('Accumulate','Row '+r+': each interior entry adds the two entries above.',vals,[r],{row:r},{kind:'pascal'});
+    const row=[];vals.push(row);
+    for(let c=0;c<=r;c++){
+      const boundary=c===0||c===r;
+      row.push(boundary?1:vals[r-1][c-1]+vals[r-1][c]);
+      const message=boundary?`Row ${r}, column ${c} is an edge, so it equals 1.`:`Row ${r}, column ${c}: ${vals[r-1][c-1]} + ${vals[r-1][c]} = ${row[c]}.`;
+      e('Accumulate',message,vals,[r],{row:r,column:c},{kind:'pascal',cell:{row:r,column:c}});
+    }
   }
   e('Done','Choose '+k+' from '+n+': '+vals[n][k]+'.',vals,[n],{answer:vals[n][k]}, {kind:'pascal'});
 }

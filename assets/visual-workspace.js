@@ -21,6 +21,11 @@ const curated={
   stack:{title:'Balanced Brackets',level:'Beginner',slug:'balanced-brackets',description:'Decide whether brackets are nested correctly.',constraints:'1 ≤ length ≤ 100,000. Only ()[]{} are allowed.',sample:'{[()]} → YES',hint:'Push each opening bracket. Each closing bracket must match the most recent unmatched opener.',input:null},
   bfs:{title:'Shortest Unweighted Route',level:'Intermediate',slug:'shortest-path',description:'Count the fewest edges from vertex 1 to vertex n, or return −1 if unreachable.',constraints:'Undirected graph. Up to 100,000 vertices and 200,000 edges in Arena.',sample:'5 4 ⏎ 1 2 ⏎ 2 5 ⏎ 1 3 ⏎ 3 4 → 2',hint:'Mark distance the first time a vertex enters the queue.',input:['A-B B-E A-C C-D','A']},
 };
+const binaryLines={
+  c:{compare:4,'raise-low':5,'lower-high':6,found:4,missing:8},
+  cpp:{compare:4,'raise-low':5,'lower-high':6,found:4,missing:8},
+  python:{compare:4,'raise-low':7,'lower-high':9,found:5,missing:10}
+};
 const practiceFor=t=>curated[t.id];
 const normalized=s=>s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,' ').trim();
 const aliases=id=>({'insertion':'sorting','bfs':'graphs graph shortest path','linear-search':'searching','memory':'allocation stack heap c++ ra ii','pointer':'node struct','array-insert':'insertion arrays','array-delete':'deletion arrays','linked-list':'linked nodes','inorder':'binary search tree bst tree traversal','hash':'dictionary hashmap hash map','postfix':'rpn expression','dijkstra':'weighted graph shortest path','circular-queue':'ring circular array queues','hourglass':'matrix matrices','matrix-search':'2d matrices','combinations':'permutation pascal probability','doubly-linked-list':'double linked list'})[id]??'';
@@ -70,7 +75,12 @@ function baseDiagram(f,positions,t,showValues,id){
       return '<div class="vw-model-row" data-series="'+i+'"><div data-build="label"><b>'+esc(f.rows[i])+'</b><strong>'+v.toLocaleString('en-US')+'</strong></div><div class="vw-bar" data-build="shape" aria-hidden="true"><span style="width:'+width+'%"></span>'+(f.model==='constraints'?'<i class="vw-budget-line" style="left:'+(Math.log10(1+f.budget)/axis)*100+'%"></i>':'')+'</div><small>'+esc(f.forms[i])+(decision?' · <span class="vw-budget" data-fits="'+String(v<=f.budget)+'">'+esc(decision)+'</span>':'')+'</small></div>';
     }).join('')+'</div><small class="vw-model-note">Bars share a fixed log scale so you can compare sizes as n changes. Read the labels for exact counts.</small></div>';
   }
-  if(f.kind==='pascal')return '<div class="vw-pascal">'+f.values.map((row,i)=>'<div class="'+(f.active.includes(i)?'active':'')+'">'+row.map(n=>'<b data-build="label">'+n+'</b>').join('')+'</div>').join('')+'</div>';
+  if(f.kind==='pascal')return '<div class="vw-pascal">'+f.values.map((row,i)=>'<div class="'+(f.active.includes(i)?'active':'')+'">'+row.map((n,j)=>{
+    const cell=f.cell;
+    const role=cell?.row===i&&cell.column===j?'result':cell?.row-1===i&&cell.column>0&&cell.column<cell.row&&(j===cell.column-1||j===cell.column)?'source':'';
+    return '<b data-build="label" data-role="'+role+'" aria-label="Row '+i+', column '+j+': '+n+(role?' ('+role+')':'')+'">'+n+'</b>';
+  }).join('')+'</div>').join('')+'</div>';
+
   if(['graph','tree','linked'].includes(f.kind)&&f.values.length){
     const n=f.values.length, depth=Math.floor(Math.log2(n));
     const sideways=f.kind==='tree'&&id==='sideways';
@@ -297,7 +307,9 @@ export function mountVisualWorkspace(main) {
     }
     if(lessonTab==='Problems'){
       const practice=practiceFor(t);
-      dest.innerHTML='<h3>Practice</h3>'+(practice?'<div class="vw-entry"><p class="vw-kicker">'+esc(practice.level)+'</p><h4>'+esc(practice.title)+'</h4><p>'+esc(practice.description)+'</p><p><strong>Constraints:</strong> '+esc(practice.constraints)+'</p><code>'+esc(practice.sample)+'</code><details><summary>Show a hint</summary><p>'+esc(practice.hint)+'</p></details><div class="vw-field-actions"><a href="/arena/problems/'+practice.slug+'">Open problem →</a>'+(practice.input?btn('Visualize sample','practice-example'):'')+'</div></div>':'<p>No matched Arena challenge for this topic yet. Start with the worked case or explore the DSA problem library.</p>')+'<a href="/arena/solve">Browse DSA practice →</a>';return;
+      const variants=examples(t).slice(0,2).map(([name,values],index)=>
+        '<div class="vw-entry"><h4>'+esc(name)+' · worked practice</h4><p>'+esc(t.title)+'</p><code>'+esc(values.filter(value=>value!=null).join(' | '))+'</code><details><summary>Hint</summary><p>'+esc(teaching[t.id][2])+'</p></details>'+btn('Visualize sample','example','data-value="'+index+'"')+'</div>').join('');
+      dest.innerHTML='<h3>Practice</h3>'+(practice?'<div class="vw-entry"><p class="vw-kicker">'+esc(practice.level)+'</p><h4>'+esc(practice.title)+'</h4><p>'+esc(practice.description)+'</p><p><strong>Constraints:</strong> '+esc(practice.constraints)+'</p><code>'+esc(practice.sample)+'</code><details><summary>Show a hint</summary><p>'+esc(practice.hint)+'</p></details><div class="vw-field-actions"><a href="/arena/problems/'+practice.slug+'">Open problem →</a>'+(practice.input?btn('Visualize sample','practice-example'):'')+'</div></div>':'<p>Start with a worked practice example.</p>')+variants+'<a href="/arena/solve">Browse DSA practice →</a>';return;
     }
     if(lessonTab==='Complexity'){
       dest.innerHTML='<h3>Complexity lab</h3>'+(t.cost?'<dl class="vw-complexity">'+['Best time','Average time','Worst time','Auxiliary space'].map((label,i)=>'<div><dt>'+label+'</dt><dd>'+esc(t.cost[i])+'</dd></div>').join('')+'</dl>':'<p>This is a concept model, not an algorithm with a growth rate.</p>')+'<p>'+esc(t.spaceNote??'Big O describes how work or memory grows. It excludes visualization snapshots and is not a wall-clock measurement.')+'</p><label>Input size <output data-n>8</output><input data-complex type="range" min="2" max="16" value="8"></label><div data-chart></div><h4>Measured teaching steps</h4><p data-counts></p>';
@@ -308,7 +320,10 @@ export function mountVisualWorkspace(main) {
     dest.innerHTML='<div class="vw-sequence">'+
       section('Definition','<p class="vw-definition">'+esc(definition)+'</p>')+
       section('Worked example','<p>'+esc(example)+'</p>'+btn('Load this example','lesson-example'))+
-      '<details class="vw-note-detail"><summary>Why it works · '+esc(lessonLanguages[language])+' example</summary><p>'+esc(rule)+'</p><pre tabindex="0"><code>'+esc(code)+'</code></pre>'+btn(language==='python'?'View Python example':'Try it in '+lessonLanguages[language],'open-code')+'</details></div>'+
+      section('Use it when','<p>'+esc(t.idea)+'</p>')+
+      section('Watch out for','<p>'+esc(t.sorted?'Load data in ascending order before using this technique.':t.spaceNote??rule)+'</p>')+
+      (t.cost?section('Complexity','<p>Worst-case time: '+esc(t.cost[2])+' · Auxiliary space: '+esc(t.cost[3])+'</p>'):'')+
+      '<details class="vw-note-detail"><summary>Why it works · '+esc(lessonLanguages[language])+' example</summary>'+(t.sorted||t.spaceNote?'<p>'+esc(rule)+'</p>':'')+'<pre tabindex="0"><code>'+esc(code)+'</code></pre>'+btn(language==='python'?'View Python example':'Try it in '+lessonLanguages[language],'open-code')+'</details></div>'+
       (l?'<details class="vw-note-detail"><summary>Self-check: '+esc(l[5])+'</summary><p>'+esc(l[6])+'</p></details><a class="vw-notes-link" href="/learn?topic='+l[0]+'">Full lesson notes →</a>':'');
 
   }
@@ -361,7 +376,7 @@ export function mountVisualWorkspace(main) {
     field.innerHTML='<label>Compare with <select data-compare><option value="">Choose an algorithm</option>'+opts.map(t=>'<option value="'+t.id+'" '+(compare===t?'selected':'')+'>'+esc(t.title)+'</option>').join('')+'</select></label><p>Both traces use identical input. Compare event counts with the same meaning, not animation length.</p>'+(compare?'<label class="vw-toggle"><input type="checkbox" data-independent '+(independent?'checked':'')+'> Control second trace independently</label>':'');
   }
   function buildControls(){
-    $('.vw-controls').innerHTML='<div class="vw-transport">'+btn('← Previous','prev','aria-label="Previous step"')+btn('Play','play','aria-keyshortcuts="Space"')+btn('Next →','next','aria-label="Next step"')+'<span data-steps></span>'+btn(playbackOpen?'Less':'Options','playback','aria-expanded="'+playbackOpen+'" aria-controls="vw-playback-options"')+'</div><label class="vw-track"><span class="vw-sr">Timeline</span><input type="range" aria-label="Timeline" data-timeline min="0" max="'+((other.length&&!independent?Math.max(frames.length,other.length):frames.length)-1)+'" value="0"></label><div id="vw-playback-options" class="vw-views" '+(playbackOpen?'':'hidden')+'>'+btn('Reset','reset','aria-label="Reset to first step"')+btn('Go to result','end','aria-label="Last step"')+btn('−','zoom-out','aria-label="Zoom out"')+btn('Fit','fit','aria-label="Fit visualization"')+btn('+','zoom-in','aria-label="Zoom in"')+btn('Fullscreen','full')+'<label class="vw-value-switch"><input type="checkbox" data-value-colors '+(showValues?'checked':'')+'> Value colors</label><label>Speed <select data-pace aria-label="Playback speed">'+[.5,1,1.5,2,3].map(n=>'<option '+(n===pace?'selected':'')+'>'+n+'</option>').join('')+'</select></label></div>'+(other.length&&independent?'<div class="vw-views">'+btn('Second ←','other-prev')+btn('Play second','other-play')+btn('Second →','other-next')+'</div>':'');
+    $('.vw-controls').innerHTML=(mode==='Explore'?'<details class="vw-inline-edit"><summary>Edit example</summary>'+editor(args)+'<p role="alert"></p></details>':'')+'<div class="vw-transport">'+btn('← Previous','prev','aria-label="Previous step"')+btn('Play','play','aria-keyshortcuts="Space"')+btn('Next →','next','aria-label="Next step"')+'<span data-steps></span>'+btn(playbackOpen?'Less':'Options','playback','aria-expanded="'+playbackOpen+'" aria-controls="vw-playback-options"')+'</div><label class="vw-track"><span class="vw-sr">Timeline</span><input type="range" aria-label="Timeline" data-timeline min="0" max="'+((other.length&&!independent?Math.max(frames.length,other.length):frames.length)-1)+'" value="0"></label><div id="vw-playback-options" class="vw-views" '+(playbackOpen?'':'hidden')+'>'+btn('Reset','reset','aria-label="Reset to first step"')+btn('Go to result','end','aria-label="Last step"')+btn('−','zoom-out','aria-label="Zoom out"')+btn('Fit','fit','aria-label="Fit visualization"')+btn('+','zoom-in','aria-label="Zoom in"')+btn('Fullscreen','full')+'<label class="vw-value-switch"><input type="checkbox" data-value-colors '+(showValues?'checked':'')+'> Value colors</label><label>Speed <select data-pace aria-label="Playback speed">'+[.5,1,1.5,2,3].map(n=>'<option '+(n===pace?'selected':'')+'>'+n+'</option>').join('')+'</select></label></div>'+(other.length&&independent?'<div class="vw-views">'+btn('Second ←','other-prev')+btn('Play second','other-play')+btn('Second →','other-next')+'</div>':'');
 
   }
   function treeLab(f,stackInDiagram=false){
@@ -395,7 +410,11 @@ export function mountVisualWorkspace(main) {
         return '<li'+(active?' data-active="true"':'')+'>'+
           (second ? '<div'+attrs+'>'+description+'</div>' : btn(description,'jump-op','data-value="'+esc(label)+'"'+attrs))+
           '</li>';
-      }).join('') + '</ol></aside>';
+      }).join('') + '</ol>'+(t.id==='binary-search'?
+        '<pre class="vw-trace-source" aria-label="'+esc(lessonLanguages[language])+' code"><code>'+
+        languageLesson(t.id,language,teaching[t.id])[3].split('\n').map((line,i)=>
+          '<span'+(binaryLines[language][f.operation]===i+1?' aria-current="step"':'')+'>'+esc(line)+'</span>').join('')+
+        '</code></pre>':'')+'</aside>';
     return '<section class="vw-scene" data-model="'+(f.kind==='foundation-bars'?'true':'false')+'" data-traversal="'+Boolean(f.traversal)+'" aria-label="'+esc(t.title)+' trace"><div class="vw-hud"><div><small>'+esc(second?'SECOND TRACE':'WHAT TO NOTICE')+'</small><strong>'+esc(t.title)+'</strong></div><span class="vw-chip" data-tone="'+(f.invalid?'invalid':activeState(f))+'">'+esc(f.invalid?'Out of bounds':f.label)+'</span></div><div class="vw-execution-grid">'+execution+'<div class="vw-execution-visual"><div class="vw-message" aria-live="'+(playing?'off':'polite')+'">'+esc(f.message)+'</div><div class="vw-canvas"  tabindex="0" aria-label="Visualization canvas. Scroll to pan when zoomed."><div class="vw-diagram" style="--vw-span:'+zoom*100+'%;--vw-zoom:'+zoom+';font-size:'+zoom+'em">'+diagram(f,positions,t,showValues,activeLayout,second?other[0]:frames[0])+'</div></div><div class="vw-visual-key" aria-label="Visual state key">'+(legend||(f.label==='Ready'?'<span>Starting state</span>':'<span>No highlighted values</span>'))+'</div>'+(valueLegend?'<div class="vw-value-key" aria-label="Number color key"><b>Values</b>'+valueLegend+'</div>':'')+(f.traversal&&!second?treeLab(f,activeLayout==='calls'):'')+'<dl class="vw-metrics"><div><dt>Teaching steps</dt><dd>'+f.count+'</dd></div>'+stat.map(([key,val])=>'<div><dt>'+esc(key.replace(/^\w/,ch=>ch.toUpperCase()))+'</dt><dd>'+esc(val)+'</dd></div>').join('')+'</dl></div></div></section>';
   }
   function draftPreview(){
@@ -545,7 +564,7 @@ export function mountVisualWorkspace(main) {
     renderFrame();
   });
   stage.addEventListener('lostpointercapture',()=>{drag=null;});
-  const readForm=()=>{const form=$('.vw-input-form');return [form.elements.namedItem('values').value,form.elements.namedItem('extra')?.value??null];};
+  const readForm=(form=$('.vw-input-form'))=>{return [form.elements.namedItem('values').value,form.elements.namedItem('extra')?.value??null];};
   const setInput=(value,target)=>{const form=$('.vw-input-form');form.elements.namedItem('values').value=value;if(form.elements.namedItem('extra'))form.elements.namedItem('extra').value=target??'';status('Input edited. Select Load input to run it.');halt();renderFrame();};
   async function generate(form){
     if(generating)return;
@@ -614,7 +633,7 @@ export function mountVisualWorkspace(main) {
     e.preventDefault();
     if(e.target.matches('.vw-generate')){void generate(e.target).catch(err=>status(err.message));return;}
     try{
-      const values=readForm();
+      const values=readForm(e.target);
       if(mode==='Generate Visual'){
         if(draftError)return;
         draft=values;draftApplied=true;draftError='';activeLayout=draftLayout;
@@ -624,7 +643,11 @@ export function mountVisualWorkspace(main) {
         $('.vw-controls')?.scrollIntoView({block:'nearest'});
         status('Example loaded. Use Next or Play when you are ready.');
       }else make(values);
-    }catch(err){status(err.message);}
+    }catch(err){
+      const feedback=e.target.closest('.vw-inline-edit')?.querySelector('[role="alert"]');
+      if(feedback){feedback.textContent=err.message;e.target.querySelector('input')?.focus();}
+      else status(err.message);
+    }
   });
   main.addEventListener('input',e=>{
     if(mode==='Generate Visual'&&e.target.closest('.vw-input-form')){editDraft();return;}
