@@ -23,14 +23,15 @@ def bfs(graph, start):
     Ready: 'queue.push(start);', Visit: 'queue.pop();', Add: 'queue.push(next);', Done: 'return order;',
     code: `#include <queue>
 #include <vector>
+using namespace std;
 
-std::vector<int> bfs(
-    const std::vector<std::vector<int>>& graph,
+vector<int> bfs(
+    const vector<vector<int>>& graph,
     int start
 ) {
-    std::queue<int> queue;
-    std::vector<bool> seen(graph.size());
-    std::vector<int> order;
+    queue<int> queue;
+    vector<bool> seen(graph.size());
+    vector<int> order;
     queue.push(start);
     seen[start] = true;
     while (!queue.empty()) {
@@ -86,7 +87,7 @@ const samples = {
   },
 };
 const escape = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-const keywords = new Set('from import def while for in if not return int bool const continue true false'.split(' '));
+const keywords = new Set('from import def while for in if not return int bool const continue true false using namespace'.split(' '));
 function colorize(line) {
   return (line.match(/\/\/.*|"(?:\\.|[^"\\])*"|[A-Za-z_][\w]*|\d+|[^\w"]/g) ?? []).map((token,index,all)=>{
     const kind=token.startsWith('//')?'comment':token.startsWith('"')?'string':keywords.has(token)?'keyword':
@@ -104,7 +105,7 @@ function initialLanguage() {
 
 export function mountBfs(main) {
   document.body.classList.add('bfs-route');
-  let language=initialLanguage(), sample=samples.intro, frames=[], step=0, timer=null, playing=false, pace=1;
+  let language=initialLanguage(), sample=samples.intro, frames=[], step=0, timer=null, playing=false, pace=1, zoom=1;
   main.innerHTML=`<div class="bfs-workspace">
     <aside class="bfs-lesson" id="bfs-lesson" aria-label="Lesson">
       <nav class="bfs-jump" aria-label="Lesson sections"><a href="#bfs-learn" aria-current="location">Learn</a><a href="#bfs-techniques">Techniques</a><a href="#bfs-practice">Practice</a></nav>
@@ -122,10 +123,10 @@ export function mountBfs(main) {
         <button data-action="lesson" aria-controls="bfs-lesson" aria-expanded="false">Lesson</button>
         <div class="bfs-languages" aria-label="Code language" role="group">${Object.entries(lessonLanguages).map(([id,label])=>`<button data-language="${id}">${label}</button>`).join('')}</div>
         <button data-action="code" aria-controls="bfs-code" aria-expanded="false">Code</button>
-        <button data-action="focus" aria-pressed="false">Focus</button>
+        <button data-action="focus" aria-pressed="false">Expand visualizer</button>
       </header>
       <div class="bfs-content"><section id="bfs-code" aria-label="Algorithm code"><pre><code></code></pre></section>
-        <div class="bfs-canvas"><h2 data-caption-title></h2><div data-graph></div><div class="bfs-queue"><strong>Queue · Front → Back</strong><div data-queue></div></div><p class="bfs-caption" data-caption aria-live="polite"></p><p data-output></p></div>
+        <div class="bfs-canvas"><div class="bfs-canvas-bar"><h2 data-caption-title></h2><div role="group" aria-label="Graph zoom"><button data-action="zoom-out" aria-label="Zoom out">−</button><button data-action="zoom-fit" aria-label="Fit graph">Fit</button><button data-action="zoom-in" aria-label="Zoom in">+</button></div></div><div class="bfs-graph-scroll" tabindex="0" aria-label="Graph canvas"><div data-graph></div></div><div class="bfs-queue"><strong>Queue · Front → Back</strong><div data-queue></div></div><p class="bfs-caption" data-caption aria-live="polite"></p><p data-output></p></div>
       </div>
       <div class="bfs-controls"><button data-action="previous">Previous</button><button data-action="play">Play</button><button data-action="next">Next</button><output data-count></output><input type="range" min="0" value="0" aria-label="Execution timeline"><label>Speed <select aria-label="Playback speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label></div>
     </section></div>`;
@@ -141,10 +142,15 @@ export function mountBfs(main) {
     }).join('');
     const nodes=frame.values.map(node=>{
       const [x,y]=sample.positions[node], phase=state(node);
-      return `<g transform="translate(${x} ${y})" data-state="${phase}"><circle r="24"/><text y="1">${node}</text><text class="bfs-node-state" y="43">${phase}</text></g>`;
+      return `<g transform="translate(${x} ${y})" data-state="${phase}"><circle r="28"/><text y="1">${node}</text><text class="bfs-node-state" y="48">${phase}</text></g>`;
     }).join('');
     const description=frame.values.map(node=>node+' '+state(node)).join(', ');
-    return `<svg viewBox="0 0 430 315" role="img" aria-label="${escape(description)}">${lines}${nodes}</svg>`;
+    return `<svg viewBox="8 17 414 287" role="img" aria-label="${escape(description)}">${lines}${nodes}</svg>`;
+  }
+  function renderZoom() {
+    $('[data-graph]').style.setProperty('--graph-zoom',zoom);
+    $('[data-action="zoom-out"]').disabled=zoom<=1;
+    $('[data-action="zoom-in"]').disabled=zoom>=2;
   }
   function render() {
     const frame=frames[step], program=programs[language], active=frame.values[frame.active[0]];
@@ -159,6 +165,7 @@ export function mountBfs(main) {
     }
     $('[data-caption-title]').textContent=sample.label;
     $('[data-graph]').innerHTML=drawGraph(frame);
+    renderZoom();
     $('[data-queue]').innerHTML=frame.queue.map(node=>'<span>'+node+'</span>').join('')||'<small>Empty</small>';
     const following=frame.queue[0];
     const caption=frame.label==='Visit'?`Take ${active} from the front of the queue. ${following?following+' is next.':'The queue is now empty.'}`:
@@ -224,7 +231,15 @@ export function mountBfs(main) {
         render();break;
       case 'lesson':toggle(button,'lesson');break;
       case 'code':toggle(button,'code');break;
-      case 'focus':button.setAttribute('aria-pressed',String(shell.classList.toggle('bfs-focus')));break;
+      case 'focus':{
+        const wide=shell.classList.toggle('bfs-focus');
+        button.setAttribute('aria-pressed',String(wide));
+        button.textContent=wide?'Restore layout':'Expand visualizer';
+        break;
+      }
+      case 'zoom-out':zoom=Math.max(1,zoom-.25);renderZoom();break;
+      case 'zoom-in':zoom=Math.min(2,zoom+.25);renderZoom();break;
+      case 'zoom-fit':zoom=1;renderZoom();break;
     }
   });
   slider.addEventListener('input',()=>move(Number(slider.value)-step));
