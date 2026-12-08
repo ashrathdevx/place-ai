@@ -14,6 +14,7 @@ import { SkyToggle } from '../components/ui/sky-toggle.tsx';
 import './workspace.css';
 import { cseTrack } from '../assets/study-plan.js';
 import { hasDraft, practiceState, recordHint, recordVerdict, rememberLesson, reviewReason, updatePractice } from '../assets/practice-state.js';
+import { runOnDevice } from './device-runner.js';
 import { Indicator, Meter } from './loading.jsx';
 
 const path = location.pathname.replace(/\/$/,'');
@@ -348,7 +349,7 @@ function Problem({ slug }) {
   const [draftStatus,setDraftStatus] = useState('');
   const [revealed,setRevealed] = useState(0);
   const [diagnosticJump,setDiagnosticJump] = useState(0);
-  const [inputMode,setInputMode] = useState(decoding ? 'sample' : 'custom');
+  const [inputMode,setInputMode] = useState('sample');
   const [sampleIndex,setSampleIndex] = useState(0);
   const [attemptLanguage,setAttemptLanguage] = useState('');
   const [attemptVerdict,setAttemptVerdict] = useState('');
@@ -368,10 +369,13 @@ function Problem({ slug }) {
   const [codeSize,setCodeSize] = useState(() => {
     try { return [12,14,16,18,20].includes(Number(localStorage.getItem('place-ai:code-size'))) ? Number(localStorage.getItem('place-ai:code-size')) : 14; } catch { return 14; }
   });
-  const [language,setLanguage] = useState(() => {
+  const [preferredLanguage,setLanguage] = useState(() => {
     const preference = readCompilerPreference();
     return preference === 'auto' ? (decoding ? 'python' : 'cpp') : preference;
   });
+  const deviceOnly=Boolean(data?.offline);
+  const language=deviceOnly&&preferredLanguage==='python'?'cpp':preferredLanguage;
+  const availableLanguages=deviceOnly?{cpp:languageLabels.cpp,c:languageLabels.c}:languageLabels;
   const [drafts,setDrafts] = useState(() => savedDrafts(draftKey));
   const [customInput,setInput] = useState(null);
   const initialCode = decoding ? data?.starters?.[language] ?? (language === 'python' ? data?.starter ?? '' : '') : starter[language];
@@ -400,9 +404,11 @@ function Problem({ slug }) {
   const workspace = useRef(null);
   const right = useRef(null);
   const stream = useRef(null);
+  const deviceRun=useRef(null);
   const historyUrl = '/api/submissions?problem='+encodeURIComponent(slug);
   const online = Boolean(data && !data.offline);
-  const ready = Boolean(online && session && !running && code.trim());
+  const ready = Boolean(online && session && !running && code?.trim());
+  const deviceReady=Boolean(data&&!running&&code?.trim()&&['c','cpp'].includes(language));
   const diagnostic = (result?.verdict === 'CE' || result?.verdict === 'RE') && result.language === language && result.submittedSource === code ? result.output : null;
   const nextCatalog = useResource('/api/problems',{enabled:decoding && !contest && result?.verdict === 'AC',revision});
   const nextSlug = nextCatalog.data?.find(item => item.kind === 'decode' && item.slug !== slug && item.solved === false)?.slug;
@@ -430,7 +436,7 @@ function Problem({ slug }) {
     });
     return () => controller.abort();
   },[online]);
-  useEffect(() => () => stream.current?.close(),[]);
+  useEffect(() => () => {stream.current?.close();deviceRun.current?.abort();},[]);
   useEffect(() => {
     if (tab !== 'Submissions' || !session) return;
     const controller = new AbortController();
@@ -440,6 +446,30 @@ function Problem({ slug }) {
     return () => controller.abort();
   },[tab,session,historyUrl]);
 
+  function stopDeviceRun(){
+    deviceRun.current?.abort();
+    deviceRun.current=null;
+    setRunning(null);setResult(null);setNotice('Run stopped.');
+  }
+  async function executeOnDevice(){
+    if(!deviceReady||deviceRun.current)return;
+    const controller=new AbortController();
+    deviceRun.current=controller;
+    const source={language,submittedSource:code};
+    setNotice('');setRunning('device');setMobile('output');
+    setExpected(inputMode==='sample'?data.samples[sampleIndex]?.output??null:null);
+    setResult({...source,status:'COMPILING'});
+    try{
+      const result=await runOnDevice({code,language,stdin:input,signal:controller.signal,onCompiled:()=>{
+        setResult({...source,status:'RUNNING',current_case:1,total_cases:1});
+      }});
+      if(!controller.signal.aborted)setResult({...source,verdict:'RUN_OK',output:result.stdout,stderr:result.stderr,warnings:result.warnings});
+    }catch(error){
+      if(!controller.signal.aborted)setResult({...source,verdict:error.verdict??'SYSTEM_ERROR',output:error.message});
+    }finally{
+      if(deviceRun.current===controller){deviceRun.current=null;setRunning(null);}
+    }
+  }
   async function execute(custom) {
     if (!ready) return;
     setNotice('');
@@ -492,7 +522,7 @@ function Problem({ slug }) {
     <section className="arena-card"><h1>Challenge not found</h1><p>This link may be outdated. The challenge list is the best place to pick up again.</p>
       <a className="button" href={backLink}>Browse challenges</a></section>
   </main></>;
-  const tabs = decoding ? ['Description','Hints','Compare','Editorial','Submissions']
+  const tabs = deviceOnly ? ['Description','Editorial'] : decoding ? ['Description','Hints','Compare','Editorial','Submissions']
     : data?.decoding ? ['Description','Hints','Editorial','Submissions'] : ['Description','Editorial','Submissions'];
   const filteredAttempts = submissions.filter(item => (!attemptLanguage || item.language === attemptLanguage) && (!attemptVerdict || item.verdict === attemptVerdict));
   async function openAttempt(id,compare = false) {
@@ -513,7 +543,7 @@ function Problem({ slug }) {
   const editor = <>
     <div className="editor-toolbar editor-chrome">
       {!glass && <label className="language"><span className="sr-only">Language</span><select aria-label="Language" value={language} onChange={event => setLanguage(event.target.value)}>
-        {Object.entries(languageLabels).map(([id,label]) => <option value={id} key={id}>{label}</option>)}
+        {Object.entries(availableLanguages).map(([id,label]) => <option value={id} key={id}>{label}</option>)}
       </select></label>}
       <label className="language"><span className="sr-only">Code text size</span><select aria-label="Code text size" value={codeSize} onChange={event => {
         const value = Number(event.target.value);
@@ -543,8 +573,9 @@ function Problem({ slug }) {
       </div>
       <div className="solver-actions">
         <button className="text-button workspace-compiler-toggle" type="button" aria-pressed={glass} onClick={() => { setGlass(!glass); if (!glass) setMobile('code'); }}>Laptop view</button>
-        <button className="button secondary small" disabled={!ready} onClick={() => execute(true)}>{running === 'run' ? 'Running…' : 'Run'}</button>
-        <button className="button small" disabled={!ready} onClick={() => execute(false)}>{running === 'submit' ? 'Submitting…' : decoding ? 'Submit Fix' : 'Submit'}</button>
+        {running==='device'?<button className="button secondary small" onClick={stopDeviceRun}>Stop run</button>:
+          <button className="button secondary small" disabled={!deviceReady} onClick={executeOnDevice}>Run on device</button>}
+        {online&&<button className="button small" disabled={!ready} onClick={() => execute(false)}>{running === 'submit' ? 'Submitting…' : decoding ? 'Submit Fix' : 'Submit for grading'}</button>}
       </div>
     </div>
     <section className="statement pane" aria-label="Problem statement">
@@ -616,7 +647,7 @@ function Problem({ slug }) {
     <ResizeHandle label="Resize problem and editor panes" direction="vertical" state={width} container={workspace}/>
     <section className="solve-right" ref={right} style={{'--upper':height[0]+'%'}}>
       <div className="pane editor-pane" data-laptop={glass || undefined}>
-        {glass ? <LaptopCompiler language={language} languages={languageLabels} onLanguage={setLanguage}>{editor}</LaptopCompiler> : editor}
+        {glass ? <LaptopCompiler language={language} languages={availableLanguages} onLanguage={setLanguage}>{editor}</LaptopCompiler> : editor}
       </div>
       <ResizeHandle label="Resize editor and console" direction="horizontal" state={height} container={right} min={32} max={76}/>
       <div className="pane console-pane">
@@ -648,7 +679,7 @@ function Problem({ slug }) {
             {result.verdict === 'RUN_OK' && expected !== null && <><h3 className="console-caption">Expected output</h3><pre>{expected}</pre>
               <p>{result.output.trim().split(/\s+/u).join(' ') === expected.trim().split(/\s+/u).join(' ')
                 ? 'Matches this example.' : 'Different from the example. Trace the first calculation that diverges.'}</p></>}
-          </>}{notice && <p>{notice}</p>}{!result && !notice && !running && <p>{data?.offline ? 'The judge is unavailable. You can still read this question and edit code.' : compilerWorkspace ? 'Run your code to see the verdict here.' : 'Run custom input or submit for grading.'}</p>}
+          </>}{result?.stderr&&<><h3 className="console-caption">Standard error</h3><pre>{result.stderr}</pre></>}{result?.warnings&&<details><summary>Compiler warnings</summary><pre>{result.warnings}</pre></details>}{notice && <p>{notice}</p>}{!result && !notice && !running && <p>{deviceOnly ? 'Run C or C++ on your device with sample or custom input. The first run downloads the compiler. Sample matches are practice feedback.' : 'Run C or C++ on your device, or submit to the configured judge for grading.'}</p>}
         </section>
       </div></div>
     </section>
