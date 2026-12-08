@@ -27,7 +27,7 @@ const editorialRoute = parts[4] === 'editorial';
 if (working) document.body.classList.add('working');
 
 const labels = {
-  PENDING:'Queued', COMPILING:'Compiling', RUNNING:'Running tests',
+  PENDING:'Queued', LOADING_COMPILER:'Loading browser compiler', DEVICE_ERROR:'Device run unavailable', COMPILING:'Compiling', RUNNING:'Running tests',
   AC:'Accepted', WA:'Wrong Answer', CE:'Compile Error', RE:'Runtime Error',
   TLE:'Time Limit Exceeded', MLE:'Memory Limit Exceeded', SYSTEM_ERROR:'Judge unavailable', RUN_OK:'Run complete',
 };
@@ -458,14 +458,14 @@ function Problem({ slug }) {
     const source={language,submittedSource:code};
     setNotice('');setRunning('device');setMobile('output');
     setExpected(inputMode==='sample'?data.samples[sampleIndex]?.output??null:null);
-    setResult({...source,status:'COMPILING'});
+    setResult({...source,status:'LOADING_COMPILER'});
     try{
-      const result=await runOnDevice({code,language,stdin:input,signal:controller.signal,onCompiled:()=>{
+      const result=await runOnDevice({code,language,stdin:input,signal:controller.signal,onPhase:status=>{if(!controller.signal.aborted)setResult({...source,status});},onCompiled:()=>{
         setResult({...source,status:'RUNNING',current_case:1,total_cases:1});
       }});
       if(!controller.signal.aborted)setResult({...source,verdict:'RUN_OK',output:result.stdout,stderr:result.stderr,warnings:result.warnings});
     }catch(error){
-      if(!controller.signal.aborted)setResult({...source,verdict:error.verdict??'SYSTEM_ERROR',output:error.message});
+      if(!controller.signal.aborted)setResult({...source,verdict:error.verdict??'DEVICE_ERROR',output:error.message});
     }finally{
       if(deviceRun.current===controller){deviceRun.current=null;setRunning(null);}
     }
@@ -675,7 +675,7 @@ function Problem({ slug }) {
           </div>}
           {result?.execution_time_ms != null && <p><small>Elapsed including container startup · {result.execution_time_ms} ms</small></p>}
           {result?.output != null && <>
-            <h3 className="console-caption">{result.verdict === 'CE' || result.verdict === 'RE' ? 'Diagnostics' : 'Actual output'}</h3><pre>{result.output || '(empty output)'}</pre>
+            <h3 className="console-caption">{['CE','RE','TLE','DEVICE_ERROR'].includes(result.verdict) ? 'Diagnostics' : 'Actual output'}</h3><pre>{result.output || '(empty output)'}</pre>
             {result.verdict === 'RUN_OK' && expected !== null && <><h3 className="console-caption">Expected output</h3><pre>{expected}</pre>
               <p>{result.output.trim().split(/\s+/u).join(' ') === expected.trim().split(/\s+/u).join(' ')
                 ? 'Matches this example.' : 'Different from the example. Trace the first calculation that diverges.'}</p></>}

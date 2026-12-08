@@ -1,12 +1,15 @@
 // Trusted compiler only. The compiled program is never instantiated here.
 let compiler;
 self.onmessage=async ({data})=>{
-  const {code,language}=data??{};
+  const {code,language,progress}=data??{};
   if(typeof code!=='string'||code.length>16000||!['c','cpp'].includes(language))return;
   let diagnostics='';
   try{
-    compiler??=import('/vendor/clang-22.0.0-git20695-13/bundle.js');
+    if(progress)self.postMessage({phase:'LOADING_COMPILER'});
+    compiler??=import('/vendor/clang-22.0.0-git20695-13/bundle.js?transport=parts-v1');
     const {runClang}=await compiler;
+    await runClang();
+    if(progress)self.postMessage({phase:'COMPILING'});
     const cpp=language==='cpp', file=cpp?'solution.cpp':'solution.c';
     const decoder=new TextDecoder();
     const result=await runClang([
