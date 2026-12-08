@@ -1,0 +1,234 @@
+import {graph, graphInput, trace} from './visual-engine.js';
+import {lessonLanguages} from './visual-language.js';
+
+const programs = {
+  python: {
+    Ready: 'queue = deque([start])', Visit: 'node = queue.popleft()', Add: 'queue.append(neighbor)', Done: 'return order',
+    code: `from collections import deque
+
+def bfs(graph, start):
+    queue = deque([start])
+    seen = {start}
+    order = []
+    while queue:
+        node = queue.popleft()
+        order.append(node)
+        for neighbor in graph[node]:
+            if neighbor not in seen:
+                seen.add(neighbor)
+                queue.append(neighbor)
+    return order`,
+  },
+  cpp: {
+    Ready: 'queue.push(start);', Visit: 'queue.pop();', Add: 'queue.push(next);', Done: 'return order;',
+    code: `#include <queue>
+#include <vector>
+
+std::vector<int> bfs(
+    const std::vector<std::vector<int>>& graph,
+    int start
+) {
+    std::queue<int> queue;
+    std::vector<bool> seen(graph.size());
+    std::vector<int> order;
+    queue.push(start);
+    seen[start] = true;
+    while (!queue.empty()) {
+        int node = queue.front();
+        queue.pop();
+        order.push_back(node);
+        for (int next : graph[node]) {
+            if (seen[next]) continue;
+            seen[next] = true;
+            queue.push(next);
+        }
+    }
+    return order;
+}`,
+  },
+  c: {
+    Ready: 'queue[back++] = start;', Visit: 'int node = queue[front++];', Add: 'queue[back++] = next;', Done: 'return count;',
+    code: `// n <= 8; order has room for n vertices.
+int bfs(const int graph[8][8], int n,
+        int start, int order[8]) {
+    int queue[8], seen[8] = {0};
+    int front = 0, back = 0, count = 0;
+    queue[back++] = start;
+    seen[start] = 1;
+    while (front < back) {
+        int node = queue[front++];
+        order[count++] = node;
+        for (int next = 0; next < n; ++next) {
+            if (!graph[node][next] || seen[next]) continue;
+            seen[next] = 1;
+            queue[back++] = next;
+        }
+    }
+    return count;
+}`,
+  },
+};
+const samples = {
+  intro: {
+    edges:'A-B A-C B-D C-E',
+    positions:{A:[180,64],B:[320,146],C:[95,160],D:[369,242],E:[52,251]},
+    label:'Simple example',
+  },
+  tree: {
+    edges:'A-B A-C B-D B-E C-F',
+    positions:{A:[210,58],B:[115,144],C:[310,144],D:[53,234],E:[168,234],F:[310,234]},
+    label:'Binary Tree Level Order Traversal',
+  },
+  shortest: {
+    edges:'A-B A-C B-D C-D D-E',
+    positions:{A:[60,145],B:[170,66],C:[170,228],D:[286,145],E:[385,145]},
+    label:'Shortest Path in an Unweighted Graph',
+  },
+};
+const escape = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+const keywords = new Set('from import def while for in if not return int bool const continue true false'.split(' '));
+function colorize(line) {
+  return (line.match(/\/\/.*|"(?:\\.|[^"\\])*"|[A-Za-z_][\w]*|\d+|[^\w"]/g) ?? []).map((token,index,all)=>{
+    const kind=token.startsWith('//')?'comment':token.startsWith('"')?'string':keywords.has(token)?'keyword':
+      /^[A-Za-z_]/.test(token)&&all.slice(index+1).find(part=>part.trim())==='('?'function':'';
+    return kind?'<span data-token="'+kind+'">'+escape(token)+'</span>':escape(token);
+  }).join('');
+}
+function initialLanguage() {
+  try {
+    const saved=JSON.parse(localStorage.getItem('place-visual-lesson-language'));
+    if(Object.hasOwn(programs,saved))return saved;
+  } catch {}
+  return 'python';
+}
+
+export function mountBfs(main) {
+  document.body.classList.add('bfs-route');
+  let language=initialLanguage(), sample=samples.intro, frames=[], step=0, timer=null, playing=false, pace=1;
+  main.innerHTML=`<div class="bfs-workspace">
+    <aside class="bfs-lesson" id="bfs-lesson" aria-label="Lesson">
+      <nav class="bfs-jump" aria-label="Lesson sections"><a href="#bfs-learn" aria-current="location">Learn</a><a href="#bfs-techniques">Techniques</a><a href="#bfs-practice">Practice</a></nav>
+      <section id="bfs-learn" tabindex="-1"><h1>Breadth-First Search</h1><h2>Definition</h2><p>Breadth-first search visits reachable nodes one layer at a time, starting from a chosen node.</p>
+      <h2>Simple example</h2><p>Start at A. Visit its neighbors B and C first, then visit D and E.</p><p class="bfs-order">A → B → C → D → E</p><button data-sample="intro">Load simple example</button></section>
+      <section id="bfs-techniques" tabindex="-1"><h2>Techniques</h2><dl><dt>FIFO Queue</dt><dd>Process the earliest discovered node first.</dd><dt>Visited Set</dt><dd>Mark a node when it enters the queue so it is added only once.</dd><dt>Level-by-Level Traversal</dt><dd>Finish the current distance layer before moving to the next.</dd></dl></section>
+      <section id="bfs-practice" tabindex="-1"><h2>Practice problems</h2>
+        <article><h3>Binary Tree Level Order Traversal</h3><p>Group tree nodes by depth.</p><button data-sample="tree" aria-label="Visualize sample for Binary Tree Level Order Traversal">Visualize sample</button></article>
+        <article><h3>Shortest Path in an Unweighted Graph</h3><p>Find the fewest edges from a source to a target.</p><button data-sample="shortest" aria-label="Visualize sample for Shortest Path in an Unweighted Graph">Visualize sample</button></article>
+      </section>
+      <div class="bfs-links"><a href="/visualize">All topics</a><a href="/visualize?topic=bfs&amp;lab=classic">Custom inputs and code practice</a></div>
+    </aside>
+    <section class="bfs-work" aria-label="Interactive trace">
+      <header class="bfs-bar"><strong>Interactive trace</strong>
+        <button data-action="lesson" aria-controls="bfs-lesson" aria-expanded="false">Lesson</button>
+        <div class="bfs-languages" aria-label="Code language" role="group">${Object.entries(lessonLanguages).map(([id,label])=>`<button data-language="${id}">${label}</button>`).join('')}</div>
+        <button data-action="code" aria-controls="bfs-code" aria-expanded="false">Code</button>
+        <button data-action="focus" aria-pressed="false">Focus</button>
+      </header>
+      <div class="bfs-content"><section id="bfs-code" aria-label="Algorithm code"><pre><code></code></pre></section>
+        <div class="bfs-canvas"><h2 data-caption-title></h2><div data-graph></div><div class="bfs-queue"><strong>Queue · Front → Back</strong><div data-queue></div></div><p class="bfs-caption" data-caption aria-live="polite"></p><p data-output></p></div>
+      </div>
+      <div class="bfs-controls"><button data-action="previous">Previous</button><button data-action="play">Play</button><button data-action="next">Next</button><output data-count></output><input type="range" min="0" value="0" aria-label="Execution timeline"><label>Speed <select aria-label="Playback speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label></div>
+    </section></div>`;
+  const $ = selector => main.querySelector(selector);
+  const shell=$('.bfs-workspace'), slider=$('input[type="range"]'), code=$('#bfs-code code');
+  const stop=()=>{clearTimeout(timer);timer=null;playing=false;};
+  function drawGraph(frame) {
+    const active=frame.label==='Visit'?frame.values[frame.active[0]]:null;
+    const state=node=>node===active?'Current':frame.queue.includes(node)?'Queued':frame.seen.includes(node)?'Processed':'Undiscovered';
+    const lines=frame.edges.map(({a,b})=>{
+      const [x,y]=sample.positions[a], [u,v]=sample.positions[b];
+      return `<line x1="${x}" y1="${y}" x2="${u}" y2="${v}"/>`;
+    }).join('');
+    const nodes=frame.values.map(node=>{
+      const [x,y]=sample.positions[node], phase=state(node);
+      return `<g transform="translate(${x} ${y})" data-state="${phase}"><circle r="24"/><text y="1">${node}</text><text class="bfs-node-state" y="43">${phase}</text></g>`;
+    }).join('');
+    const description=frame.values.map(node=>node+' '+state(node)).join(', ');
+    return `<svg viewBox="0 0 430 315" role="img" aria-label="${escape(description)}">${lines}${nodes}</svg>`;
+  }
+  function render() {
+    const frame=frames[step], program=programs[language], active=frame.values[frame.active[0]];
+    for(const button of main.querySelectorAll('[data-language]'))button.setAttribute('aria-pressed',String(button.dataset.language===language));
+    code.innerHTML=program.code.split('\n').map((line,index)=>
+      `<span class="bfs-line"${line.trim()===program[frame.label]?' aria-current="step"':''}><span aria-hidden="true" class="bfs-line-number">${index+1}</span><span>${colorize(line)}</span></span>`).join('');
+    const currentLine=code.querySelector('[aria-current="step"]'), editor=$('#bfs-code');
+    if(currentLine&&editor.clientHeight){
+      const line=currentLine.getBoundingClientRect(), area=editor.getBoundingClientRect();
+      if(line.bottom>area.bottom)editor.scrollTop+=line.bottom-area.bottom;
+      if(line.top<area.top)editor.scrollTop-=area.top-line.top;
+    }
+    $('[data-caption-title]').textContent=sample.label;
+    $('[data-graph]').innerHTML=drawGraph(frame);
+    $('[data-queue]').innerHTML=frame.queue.map(node=>'<span>'+node+'</span>').join('')||'<small>Empty</small>';
+    const following=frame.queue[0];
+    const caption=frame.label==='Visit'?`Take ${active} from the front of the queue. ${following?following+' is next.':'The queue is now empty.'}`:
+      frame.label==='Add'?`Discover ${active}, mark it seen, and add it to the back of the queue.`:
+      frame.label==='Ready'?'Mark A seen and put it in the queue.':'The queue is empty. All reachable nodes have been visited.';
+    $('[data-caption]').setAttribute('aria-live',playing?'off':'polite');
+    $('[data-caption]').textContent=caption;
+    $('[data-output]').textContent=frame.label==='Done'?'Visit order: '+frame.seen.join(' → ')+(sample===samples.shortest?' · Distance from A to E: '+frame.vars.E+' edges.':''):'';
+    $('[data-count]').textContent=(step+1)+' / '+frames.length;
+    slider.max=frames.length-1;slider.value=step;slider.setAttribute('aria-valuetext','Event '+(step+1)+' of '+frames.length);
+    $('[data-action="previous"]').disabled=step===0;
+    $('[data-action="next"]').disabled=step===frames.length-1;
+    $('[data-action="play"]').textContent=playing?'Pause':'Play';
+  }
+  function load(key, intro=false) {
+    stop();sample=samples[key];frames=trace(graph('bfs'),graphInput(sample.edges,'A'));
+    step=intro?frames.findIndex(frame=>frame.label==='Visit'&&frame.values[frame.active[0]]==='B'):0;
+    render();
+  }
+  function tick() {
+    timer=setTimeout(()=>{
+      if(!playing)return;
+      step++;
+      if(step===frames.length-1)stop();
+      render();
+      if(playing)tick();
+    },800/pace);
+  }
+  function move(delta) {
+    stop();step=Math.max(0,Math.min(frames.length-1,step+delta));render();
+  }
+  function toggle(button, name) {
+    const open=shell.classList.toggle('bfs-'+name+'-open');
+    button.setAttribute('aria-expanded',String(open));
+  }
+  main.addEventListener('click',event=>{
+    const jump=event.target.closest('.bfs-jump a');
+    if(jump){
+      event.preventDefault();
+      for(const link of main.querySelectorAll('.bfs-jump a'))link.removeAttribute('aria-current');
+      jump.setAttribute('aria-current','location');
+      $(jump.getAttribute('href')).focus();
+      return;
+    }
+    const button=event.target.closest('button');
+    if(!button)return;
+    if(Object.hasOwn(samples,button.dataset.sample)){
+      load(button.dataset.sample);shell.classList.remove('bfs-lesson-open');
+      $('[data-action="lesson"]').setAttribute('aria-expanded','false');
+      $('[data-action="play"]').focus({preventScroll:true});return;
+    }
+    if(Object.hasOwn(programs,button.dataset.language)){
+      language=button.dataset.language;
+      try{localStorage.setItem('place-visual-lesson-language',JSON.stringify(language));}catch{}
+      render();return;
+    }
+    switch(button.dataset.action){
+      case 'previous':move(-1);break;
+      case 'next':move(1);break;
+      case 'play':
+        if(playing)stop();
+        else{if(step===frames.length-1)step=0;playing=true;tick();}
+        render();break;
+      case 'lesson':toggle(button,'lesson');break;
+      case 'code':toggle(button,'code');break;
+      case 'focus':button.setAttribute('aria-pressed',String(shell.classList.toggle('bfs-focus')));break;
+    }
+  });
+  slider.addEventListener('input',()=>move(Number(slider.value)-step));
+  $('select').addEventListener('change',event=>{pace=Number(event.target.value);if(playing){clearTimeout(timer);tick();}});
+  window.addEventListener('pagehide',stop,{once:true});
+  load('intro',true);
+}

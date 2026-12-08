@@ -10,6 +10,8 @@ const pages = new Set(['/landing', '/visualize', '/learn', '/placements', '/mark
 const assets = new Map([
   ['/assets/app.js', 'text/javascript'],
   ['/assets/dsa-notes.js', 'text/javascript'],
+  ['/assets/visual-language.js', 'text/javascript'],
+  ['/assets/visual-bfs.js', 'text/javascript'],
   ['/assets/visual-engine.js', 'text/javascript'],
   ['/assets/visual-lessons.js', 'text/javascript'],
   ['/assets/visual-foundations.js', 'text/javascript'],

@@ -436,3 +436,87 @@ body.vw-route:has(.vw-page[data-library=true]) #header{background:#08090a;border
 
 .vw-language{display:inline-flex;align-items:center;gap:.45rem;font-size:.82rem}
 .vw-language select{max-width:100%;background:var(--vw-panel);color:inherit;border:1px solid var(--vw-line);border-radius:6px;padding:.38rem .5rem}
+
+/* Focused lesson workspace. All status colors outside the source use one accent. */
+body.bfs-route{margin:0;background:#090909;color:#f4f4f4;color-scheme:dark}
+body.bfs-route #header,body.bfs-route #footer{display:none}
+.bfs-workspace{--ink:#f4f4f4;--quiet:#b6b6b6;--rule:#353535;--mint:#a5edc4;display:grid;grid-template-columns:35% minmax(0,1fr);height:100vh;height:100dvh;overflow:hidden;font:15px/1.45 system-ui,sans-serif;color:var(--ink)}
+.bfs-workspace *{box-sizing:border-box}
+.bfs-workspace h1,.bfs-workspace h2,.bfs-workspace h3,.bfs-workspace p,.bfs-workspace dl,.bfs-workspace dd,.bfs-workspace pre{margin:0;color:inherit}
+.bfs-workspace button,.bfs-workspace select{font:inherit;color:var(--ink);background:#141414;border:1px solid var(--rule);border-radius:6px;padding:.4rem .65rem;min-height:34px}
+.bfs-workspace button:not(:disabled){cursor:pointer}
+.bfs-workspace button:disabled{opacity:.45}
+.bfs-workspace :focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+.bfs-lesson{overflow:auto;border-right:1px solid var(--rule);padding:0 clamp(15px,2vw,30px) 20px}
+.bfs-jump{display:flex;gap:clamp(10px,2vw,24px);position:sticky;top:0;z-index:1;background:#090909;border-bottom:1px solid var(--rule)}
+.bfs-jump a{font-weight:600;text-decoration:none;color:var(--quiet);padding:14px 0 10px;border-bottom:2px solid transparent}
+.bfs-jump a[aria-current]{color:var(--ink);border-color:var(--mint)}
+.bfs-lesson section{scroll-margin-top:54px;border-bottom:1px solid var(--rule);padding:14px 0}
+.bfs-lesson h1{font-size:clamp(22px,3vw,40px);line-height:1.12;letter-spacing:-.04em;margin:0 0 14px}
+.bfs-lesson h2{font-size:15px;margin:0 0 5px}
+.bfs-lesson h3,.bfs-lesson dt{font-size:14px;font-weight:680}
+.bfs-lesson p,.bfs-lesson dd{color:var(--quiet);font-size:13px}
+.bfs-lesson p+h2{margin-top:12px}
+.bfs-lesson .bfs-order{color:var(--ink);font:600 14px/1.6 ui-monospace,monospace;margin-top:5px}
+.bfs-lesson dt:not(:first-child){margin-top:7px}
+.bfs-lesson article+article{margin-top:8px}
+.bfs-lesson button{font-size:12px;margin-top:5px;min-height:29px}
+.bfs-links{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:12px}
+.bfs-links a{color:var(--quiet)}
+.bfs-work{min-width:0;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.bfs-bar,.bfs-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 15px}
+.bfs-bar{border-bottom:1px solid var(--rule)}
+.bfs-bar>strong{margin-right:auto}
+.bfs-languages{display:flex;gap:3px}
+.bfs-languages [aria-pressed=true],.bfs-controls [data-action=play]{background:var(--mint);color:#07120a;border-color:var(--mint);font-weight:700}
+.bfs-content{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.65fr);min-height:0}
+#bfs-code{overflow:auto;border-right:1px solid var(--rule);background:#101010}
+#bfs-code pre{padding:17px 0;font:clamp(11px,1vw,14px)/1.85 ui-monospace,SFMono-Regular,monospace}
+.bfs-line{display:grid;grid-template-columns:2.7em max-content;min-width:max-content;padding-right:12px;border-left:3px solid transparent}
+.bfs-line-number{color:#a6a6a6;text-align:right;padding-right:.8em;user-select:none}
+.bfs-line[aria-current]{background:#20352a;border-color:var(--mint)}
+.bfs-line [data-token=keyword]{color:#dca5f4}
+.bfs-line [data-token=function]{color:#8fd9ef}
+.bfs-line [data-token=string]{color:#efb19c}
+.bfs-line [data-token=comment]{color:#a7c894}
+.bfs-canvas{min-width:0;overflow:auto;padding:clamp(12px,2vw,26px);display:grid;align-content:center;gap:9px}
+.bfs-canvas h2{font-size:16px}
+.bfs-canvas svg{display:block;width:100%;max-height:53vh;overflow:visible}
+.bfs-canvas svg line{stroke:#a3a3a3;stroke-width:2}
+.bfs-canvas svg circle{fill:#101010;stroke:#f4f4f4;stroke-width:2}
+.bfs-canvas svg text{fill:#f4f4f4;text-anchor:middle;dominant-baseline:central;font:700 16px system-ui,sans-serif}
+.bfs-canvas svg .bfs-node-state{font:600 11px system-ui,sans-serif;fill:#b6b6b6}
+.bfs-canvas svg [data-state=Processed] circle{fill:white}
+.bfs-canvas svg [data-state=Current] circle{fill:var(--mint);stroke:var(--mint)}
+.bfs-canvas svg [data-state=Processed] circle+text,.bfs-canvas svg [data-state=Current] circle+text{fill:#111}
+.bfs-canvas svg [data-state=Undiscovered] circle{stroke:#666}
+.bfs-canvas svg [data-state=Undiscovered] circle+text{fill:#a6a6a6}
+.bfs-queue{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;font-size:13px}
+.bfs-queue [data-queue]{display:flex;gap:4px}
+.bfs-queue span{border:1px solid #aaa;min-width:2rem;padding:.18rem;text-align:center;font-family:monospace}
+.bfs-caption{font-weight:600}
+.bfs-canvas [data-output]{font-size:13px;color:var(--quiet)}
+.bfs-canvas [data-output]:empty{display:none}
+.bfs-controls{border-top:1px solid var(--rule);background:#101010}
+.bfs-controls input{flex:1 1 90px;min-width:70px;accent-color:var(--mint)}
+.bfs-controls output,.bfs-controls label{font-size:12px;white-space:nowrap}
+.bfs-controls select{margin-left:3px}
+.bfs-bar [data-action=lesson],.bfs-bar [data-action=code]{display:none}
+.bfs-focus{grid-template-columns:minmax(0,1fr)}
+.bfs-focus .bfs-lesson{display:none}
+@media(max-width:1060px){
+  .bfs-bar [data-action=code]{display:inline-block}
+  .bfs-content{grid-template-columns:minmax(0,1fr)}
+  #bfs-code{display:none}
+  .bfs-code-open .bfs-content{grid-template-rows:minmax(0,.85fr) minmax(0,1.15fr)}
+  .bfs-code-open #bfs-code{display:block;border-right:0;border-bottom:1px solid var(--rule)}
+}
+@media(max-width:760px){
+  .bfs-workspace{grid-template-columns:minmax(0,1fr)}
+  .bfs-lesson{display:none}
+  .bfs-bar [data-action=lesson]{display:inline-block}
+  .bfs-bar [data-action=focus]{display:none}
+  .bfs-lesson-open .bfs-lesson{display:block;position:fixed;z-index:4;top:54px;bottom:104px;left:0;right:0;background:#090909;border-right:0;border-bottom:1px solid var(--rule)}
+  .bfs-lesson-open .bfs-bar{z-index:5;background:#090909}
+  .bfs-controls{gap:5px;padding:8px}
+}

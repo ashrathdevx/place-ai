@@ -89,7 +89,12 @@ function visualize() {
   style.href = '/assets/visual-workspace.css';
   document.head.append(style);
   main.innerHTML = '<p class="wrap page" role="status">Loading the visualization workspace…</p>';
-  void import('./visual-workspace.js').then(({ mountVisualWorkspace }) => mountVisualWorkspace(main)).catch(error => {
+  const query = new URLSearchParams(location.search);
+  const focusedBfs = query.get('topic') === 'bfs' && !['lab','input','mode'].some(key => query.has(key));
+  const workspace = focusedBfs
+    ? import('./visual-bfs.js').then(({mountBfs}) => mountBfs(main))
+    : import('./visual-workspace.js').then(({mountVisualWorkspace}) => mountVisualWorkspace(main));
+  void workspace.catch(error => {
     console.error(error);
     main.innerHTML = '<p class="wrap page" role="status">The visualization workspace could not load. Refresh to try again.</p>';
   });

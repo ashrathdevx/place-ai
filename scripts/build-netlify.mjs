@@ -29,7 +29,7 @@ await copy('generated','vendor')
 await copy('index.html','_pages/site.html')
 await copy('arena/index.html','_pages/arena.html')
 for(const file of [
-  'app.js','dsa-notes.js','visual-engine.js','visual-lessons.js','visual-foundations.js','visual-code.js','visual-scenarios.js','visual-registry.js','visual-workspace.js','visual-generator.js','visual-formats.js','viz-style-midnight.png','viz-style-blueprint.png','viz-style-notebook.png','viz-style-arcade.png','visual-workspace.css','mascot.js','knot-scene.js','mascot.css','sort-preview.js',
+  'app.js','dsa-notes.js','visual-engine.js','visual-bfs.js','visual-language.js','visual-lessons.js','visual-foundations.js','visual-code.js','visual-scenarios.js','visual-registry.js','visual-workspace.js','visual-generator.js','visual-formats.js','viz-style-midnight.png','viz-style-blueprint.png','viz-style-notebook.png','viz-style-arcade.png','visual-workspace.css','mascot.js','knot-scene.js','mascot.css','sort-preview.js',
   'binary-round.js','binary-replay.js','data.js','placement.js','placement-data.js','placement.css',
   'site.css','glass-navigation.css','glass-navigation.js','glass-home.js','tokens.css','theme.js',
   'profile-menu.js','profile-menu.css','sky-toggle.css','profile-settings.js','mark.svg','place-ai-logo.png'

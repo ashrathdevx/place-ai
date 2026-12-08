@@ -259,7 +259,8 @@ export function graph(kind){
   return ({nodes,edges,start},e)=>{
     const marked=new Set(),seen=new Set(),dist={[start]:0}, indices=Object.fromEntries(nodes.map((n,i)=>[n,i]));
     let inspected=0;
-    const draw=(label,msg,node,vars={})=>e(label,msg,nodes,node==null?[]:[indices[node]],{...vars,visited:seen.size,'edges inspected':inspected},{kind:'graph',edges,start,seen:[...seen],weighted:kind==='dijkstra'});
+    const pending=[start];
+    const draw=(label,msg,node,vars={})=>e(label,msg,nodes,node==null?[]:[indices[node]],{...vars,visited:seen.size,'edges inspected':inspected},{kind:'graph',edges,start,seen:[...seen],queue:kind==='bfs'?[...pending]:undefined,weighted:kind==='dijkstra'});
     const adj=new Map(nodes.map(n=>[n,[]]));
     for(const {a,b,directed,weight} of edges){adj.get(a).push([b,weight]);if(!directed)adj.get(b).push([a,weight]);}
     const neighbors=v=>adj.get(v);
@@ -273,7 +274,7 @@ export function graph(kind){
       }
       return e('Done','1 denotes an edge; 0 means there is none.',mat.flat(),[],{}, {kind:'matrix',cols:nodes.length,headers:nodes});
     }
-    const pending=[start];marked.add(start);
+    marked.add(start);
     if(kind==='dfs'){
       const visit=(v,depth)=>{
         if(seen.has(v))return;

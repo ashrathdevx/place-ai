@@ -595,6 +595,7 @@ export function mountVisualWorkspace(main) {
       e.preventDefault();
       const preserve=link.hasAttribute('data-tree-switch'), currentArgs=[...args];
       const next=lookup(link.dataset.topic);
+      if(next?.id==='bfs'&&!preserve){location.assign(href(next.id));return;}
       if(preserve&&next===topic)return;
       const destination=link.href;
       pick(next);
