@@ -23,7 +23,7 @@ Numeric arrays accept up to 24 signed whole numbers with absolute value at most 
 
 ## What is not in this release
 
-The generator uses built-in templates, not free-form AI. Studio supports format-specific editors and graph node arrangement; it is not an unrestricted pointer or tree editor. Practice links appear only when a matching Arena problem exists. Progress, bookmarks, and saved setups live on this browser, not an account. Time/space classes describe algorithms; teaching steps are not benchmark timings. Some topics do not have meaningful like-for-like comparisons. Server judge and compiler behavior are untouched.
+The generator uses built-in templates, not free-form AI. Studio supports format-specific editors and graph node arrangement; it is not an unrestricted pointer or tree editor. Practice links appear only when a matching Arena problem exists. Progress, bookmarks, drafts, and saved setups live on this browser, not an account. Time/space classes describe algorithms; teaching steps are not benchmark timings. Some topics do not have meaningful like-for-like comparisons. The static preview does not provide code execution; use the Docker Compose stack for C and C++ runs.
 
 ## Verification
 
@@ -34,11 +34,9 @@ Design reference: the numbered, jumpable step pattern from [21st.dev’s Stepper
 
 ## Topic coding
 
-The Code tab uses C17 or C++20 (default), with separate locally saved drafts for each topic and language. Each of the 39 topics has standard-input/standard-output scenarios and a custom input option. Browser-hosted Clang compiles the program once, then a separate fresh WASI worker runs each selected case. The guest receives only in-memory stdin/stdout/stderr and cannot access host directories, page APIs, or sockets. Compilation, memory, output, and runtime are bounded. C++ exceptions are disabled in this WASI build.
+The Code tab uses C17 or C++20 (default), with separate locally saved drafts for each topic and language. Each of the 39 topics has standard-input/standard-output scenarios and a custom input option. Run sends the source and selected input to the server-side Docker runner; Check examples sends each case through the same isolated runner. Containers have no network, run as a non-root user, and receive CPU, memory, process, time, and output limits. The Arena displays Docker health and engine architecture.
 
-The editor and compiler load only when needed. The first run downloads about 26 MB of compressed compiler assets, served by the site and cached by version. Runs do not use Docker, a cloud judge, or a source-upload endpoint. Output checks do not verify asymptotic complexity or enforce a particular implementation. The earlier JavaScript drafts are not interpreted as native code. The original Arena judge is unchanged.
-
-Toolchain sources: [YoWASP Clang/LLD](https://github.com/YoWASP/clang), [LLVM / Clang license](https://github.com/llvm/llvm-project/blob/main/LICENSE.TXT), and [browser_wasi_shim](https://github.com/bjorn3/browser_wasi_shim). Dependencies and integrity hashes are pinned in the lockfile.
+The editor loads when needed, while compilation and execution happen only in Docker. The static preview keeps the editor and visualizer available but reports that execution is offline. Output checks do not verify asymptotic complexity or enforce a particular implementation. The earlier JavaScript drafts are not interpreted as native code.
 
 Color in the boxes identifies value bands. Borders, markers and text labels indicate the current operation separately.
 

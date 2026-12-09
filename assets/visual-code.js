@@ -30,8 +30,8 @@ const initialLang=()=>read('place-visual-native-language','cpp')==='c'?'c':'cpp'
 export function mountTopicCode(root,t,visualArgs,{autoLoad=false,language:preferredLanguage,onLanguageChange}={}){
   const options=scenarios(t).map(item=>nativeCase(t,item));
   let language=preferredLanguage==='c'||preferredLanguage==='cpp'?preferredLanguage:initialLang(), selected=options[0], current=read(key(t.id,language),starter(language));
-  let editor, changeListener, pasteListener, disposed=false, compiler, runner, cancelPending, sequence=0, saved=null, pending=false, lastSignal=-Infinity;
-  root.innerHTML='<section class="vc-lab" aria-label="Topic code"><header class="vc-header"><div><span class="vw-kicker">PRACTICE</span><h2>Try it in code</h2><p data-task></p></div><label>Language <select data-language><option value="cpp">C++20</option><option value="c">C17</option></select></label></header><div class="vc-case-controls"><label>Scenario <select data-case></select></label><button type="button" data-visual>Use visual input</button></div><form class="vc-custom" hidden><label>'+fieldLabel[t.format]+'<input name="values" maxlength="350" required></label>'+(t.defaults[1]==null?'':'<label><span data-extra-label></span><input name="extra" maxlength="32" required></label>')+'<button type="submit">Load scenario</button></form><p class="vc-io" data-guide></p><div class="vc-contract"><section><h3>Standard input</h3><pre data-input></pre></section><section><h3>Expected output</h3><pre data-expected></pre></section></div><div class="vc-editor-box"><div class="vc-editor-label"><b>Solution</b><small>Draft saved on this browser</small></div><div data-monaco hidden></div><label class="vc-fallback"><span class="vw-sr">Solution code</span><textarea spellcheck="false" maxlength="16000"></textarea></label></div><div class="vc-run"><button type="button" data-run>Run scenario</button><button type="button" data-all>Check examples</button><button type="button" data-stop hidden>Stop</button></div><small>Runs in this browser. The first run downloads about 26 MB of compiler files.</small><p class="vc-notice" role="status" data-notice></p><div class="vc-results" data-results></div>'+(supportedCpp[t.id]?'<p class="vc-cpp"><a href="/arena/problems/'+supportedCpp[t.id]+'">Open related Arena problem →</a></p>':'')+'</section>';
+  let editor, changeListener, pasteListener, disposed=false, requestController, sequence=0, saved=null, pending=false, lastSignal=-Infinity, runnerAvailable=false, busy=false, healthTimer;
+  root.innerHTML='<section class="vc-lab" aria-label="Topic code"><header class="vc-header"><div><span class="vw-kicker">PRACTICE</span><h2>Try it in code</h2><p data-task></p></div><label>Language <select data-language><option value="cpp">C++20</option><option value="c">C17</option></select></label></header><div class="vc-case-controls"><label>Scenario <select data-case></select></label><button type="button" data-visual>Use visual input</button></div><form class="vc-custom" hidden><label>'+fieldLabel[t.format]+'<input name="values" maxlength="350" required></label>'+(t.defaults[1]==null?'':'<label><span data-extra-label></span><input name="extra" maxlength="32" required></label>')+'<button type="submit">Load scenario</button></form><p class="vc-io" data-guide></p><div class="vc-contract"><section><h3>Standard input</h3><pre data-input></pre></section><section><h3>Expected output</h3><pre data-expected></pre></section></div><div class="vc-editor-box"><div class="vc-editor-label"><b>Solution</b><small>Draft saved on this browser</small></div><div data-monaco hidden></div><label class="vc-fallback"><span class="vw-sr">Solution code</span><textarea spellcheck="false" maxlength="16000"></textarea></label></div><div class="vc-run"><button type="button" data-run>Run scenario</button><button type="button" data-all>Check examples</button><button type="button" data-stop hidden>Stop waiting</button></div><small data-runner-status role="status">Checking Docker runner…</small><p class="vc-notice" role="status" data-notice></p><div class="vc-results" data-results></div>'+(supportedCpp[t.id]?'<p class="vc-cpp"><a href="/arena/problems/'+supportedCpp[t.id]+'">Open related Arena problem →</a></p>':'')+'</section>';
   const $=selector=>root.querySelector(selector);
   const dropdown=$('[data-case]'), langMenu=$('[data-language]'), fallback=$('textarea'), host=$('[data-monaco]'), custom=$('.vc-custom');
   const note=msg=>{$('[data-notice]').textContent=msg;};
@@ -46,32 +46,14 @@ export function mountTopicCode(root,t,visualArgs,{autoLoad=false,language:prefer
     $('[data-expected]').textContent=selected.stdout||'(empty output)';
   }
   function settle(active){
-    $('[data-run]').disabled=active;$('[data-all]').disabled=active;
+    busy=active;
+    $('[data-run]').disabled=active||!runnerAvailable;$('[data-all]').disabled=active||!runnerAvailable;
     $('[data-stop]').hidden=!active;
   }
   function stop(){
     sequence++;
-    cancelPending?.();
-    if(runner){runner.terminate();runner=null;}
+    requestController?.abort();requestController=null;
     settle(false);
-  }
-  const deadCompiler=()=>{compiler?.terminate();compiler=null;};
-  function request(worker,payload,ms,onAbort,error){
-    return new Promise(resolve=>{
-      const finish=value=>{
-        clearTimeout(timer);
-        worker.onmessage=null;worker.onerror=null;worker.onmessageerror=null;
-        if(cancelPending===abort)cancelPending=null;
-        resolve(value);
-      };
-      const abort=()=>{onAbort();finish({stopped:true});};
-      const timer=setTimeout(()=>{onAbort();finish({error});},ms);
-      cancelPending=abort;
-      worker.onmessage=e=>finish(e.data);
-      worker.onerror=()=>{onAbort();finish({error:'Could not start the browser compiler or runtime.'});};
-      worker.onmessageerror=()=>{onAbort();finish({error:'Could not read the browser compiler or runtime result.'});};
-      try{worker.postMessage(payload);}catch{onAbort();finish({error:'Could not send the program to the browser runtime.'});}
-    });
   }
   function result(item,chosen){
     const passed=!item.error&&matchesNative(t,item.stdout??'',chosen);
@@ -88,35 +70,54 @@ export function mountTopicCode(root,t,visualArgs,{autoLoad=false,language:prefer
   async function execute(runAll=false){
     stop();$('[data-results]').replaceChildren();
     const id=sequence;
+    if(!runnerAvailable){note('Docker runner is unavailable. Start Docker Desktop and run docker compose up --build -d.');return;}
     if(!current.trim()){note('Write your program with a main function first.');return;}
     if(current.length>16000){note('Use at most 16,000 characters of code.');return;}
     const chosen=runAll?options:[selected];
-    settle(true);note(compiler?'Compiling…':'Loading compiler and compiling…');
+    settle(true);
+    note('Sending code to the Docker runner…');
     try{
-      compiler??=new Worker('/vendor/topic-compiler-worker.js',{type:'module'});
-      const compiled=await request(compiler,{language,code:current},65000,deadCompiler,'Compiler timed out. Retry once the toolchain has downloaded.');
-      if(id!==sequence)return;
-      if(compiled.error||!compiled.module){note('Compilation failed.');result({error:compiled.error??'No executable was produced.'},chosen[0]);return;}
       let passes=0;
       for(const item of chosen){
-        note('Running '+item.label.toLowerCase()+'…');
-        runner=new Worker('/vendor/topic-code-worker.js',{type:'module'});
-        const response=await request(runner,{module:compiled.module,stdin:item.stdin},1700,()=>runner?.terminate(),'Time limit reached. Check loops and recursion.');
+        note('Running '+item.label.toLowerCase()+' in Docker…');
+        const controller=new AbortController();requestController=controller;
+        let response;
+        try{
+          const http=await fetch('/api/runner/runs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({language,code:current,input:item.stdin}),signal:controller.signal});
+          const payload=await http.json();
+          if(!http.ok)throw Error(payload.error??'Docker execution failed.');
+          response=payload.verdict==='RUN_OK'
+            ? {stdout:payload.stdout??'',stderr:payload.stderr??''}
+            : {error:payload.error??'Program ended with '+(payload.verdict??'an error')+'.',stderr:payload.stderr??''};
+        }finally{if(requestController===controller)requestController=null;}
         if(id!==sequence)return;
-        runner.terminate();runner=null;
         if(result(response,item))passes++;
       }
-      if(compiled.warnings){
-        const detail=document.createElement('details'), summary=document.createElement('summary'), warnings=document.createElement('pre');
-        summary.textContent='Compiler warnings';warnings.textContent=compiled.warnings;detail.append(summary,warnings);
-        $('[data-results]').append(detail);
-      }
       note(passes+' of '+chosen.length+' '+(chosen.length===1?'scenario':'scenarios')+' passed.');
-    }catch{
-      if(id===sequence)note('Code execution is not available in this browser.');
+    }catch(error){
+      if(id===sequence){
+        const message=error.name==='AbortError'?'Run stopped.':error.message||'Docker execution failed.';
+        result({error:message},chosen[0]);note(message);
+      }
     }finally{
-      if(id===sequence){runner?.terminate();runner=null;settle(false);}
+      if(id===sequence)settle(false);
     }
+  }
+
+  async function refreshRunnerHealth(){
+    try{
+      const response=await fetch('/api/runner/health',{cache:'no-store'});
+      const health=await response.json();
+      runnerAvailable=Boolean(response.ok&&health.available);
+      const arch=health.architecture==='arm64'?'ARM64':health.architecture==='amd64'?'x86_64':health.architecture;
+      $('[data-runner-status]').textContent=runnerAvailable?'Docker runner connected'+(arch?' · '+arch:'')
+        :'Docker runner unavailable. Start Docker Desktop and run docker compose up --build -d.';
+    }catch{
+      runnerAvailable=false;
+      $('[data-runner-status]').textContent='Docker runner unavailable. Start Docker Desktop and run docker compose up --build -d.';
+    }
+    settle(busy);
+    if(!disposed)healthTimer=setTimeout(refreshRunnerHealth,5000);
   }
   function setCustom(args){
     selected=nativeCase(t,makeScenario(t,args));
@@ -150,7 +151,7 @@ export function mountTopicCode(root,t,visualArgs,{autoLoad=false,language:prefer
   $('[data-visual]').onclick=()=>{stop();try{setCustom(visualArgs);saved=[...visualArgs];}catch(err){note(err.message);}};
   $('[data-run]').onclick=()=>void execute();
   $('[data-all]').onclick=()=>void execute(true);
-  $('[data-stop]').onclick=()=>{stop();note('Run stopped.');};
+  $('[data-stop]').onclick=()=>{stop();note('Stopped waiting. The isolated container will finish within its enforced limits.');};
   function change(code){current=code;save(key(t.id,language),code);}
   function signal(metadata){
     note(PASTE_WARNING);
@@ -172,6 +173,7 @@ export function mountTopicCode(root,t,visualArgs,{autoLoad=false,language:prefer
     if(matching>=0){selected=options[matching];dropdown.value=String(matching);display();}
     else {try{setCustom(visualArgs);}catch{display();}}
   }else display();
+  void refreshRunnerHealth();
   getMonaco().then(monaco=>{
     if(disposed)return;
     host.hidden=false;fallback.parentElement.hidden=true;
@@ -193,7 +195,7 @@ export function mountTopicCode(root,t,visualArgs,{autoLoad=false,language:prefer
     });
   }).catch(()=>{});
   return ()=>{
-    disposed=true;stop();deadCompiler();
+    disposed=true;clearTimeout(healthTimer);stop();
     root.removeEventListener('paste',capturePaste,true);window.removeEventListener('place-theme',theme);
     changeListener?.dispose();pasteListener?.dispose();
     if(editor){const model=editor.getModel();editor.dispose();model?.dispose();}

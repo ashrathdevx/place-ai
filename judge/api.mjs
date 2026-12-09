@@ -1,7 +1,8 @@
 import { createHmac, randomUUID, randomBytes, timingSafeEqual } from 'node:crypto';
+import { QueueEvents } from 'bullmq';
 import { getProblemDecoding } from './problem-decoding.mjs';
 import { catalogBySlug, fallbackCatalog, publicStarters } from './public-catalog.mjs';
-import { db, enqueue, readObject, transaction } from './services.mjs';
+import { connection, db, enqueue, queue, queueName, readObject, transaction } from './services.mjs';
 
 const signingKey = process.env.SESSION_SECRET || randomBytes(32);
 const idPattern = '[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}';
@@ -9,6 +10,9 @@ const tokenPattern = new RegExp(`^(${idPattern})\\.([a-f0-9]{64})$`);
 const sign = id => createHmac('sha256', signingKey).update(id).digest('hex');
 const cookieName = 'place_session';
 const submissionFields = 'id,status,verdict,current_case,total_cases,execution_time_ms,output,language,created_at';
+const runEvents = new QueueEvents(queueName,{connection:{...connection,maxRetriesPerRequest:null}});
+runEvents.on('error',error=>console.error('Runner event stream:',error.message));
+let runnerHealthCache = {checkedAt:0,value:null,promise:null};
 
 function json(res, status, payload) {
   res.writeHead(status, { 'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff' });
@@ -42,6 +46,92 @@ async function parse(req) {
     return value;
   } catch {
     throw httpError(400,'Send a JSON object.');
+  }
+}
+
+async function runPreview(req,res) {
+  if (req.headers['sec-fetch-site'] === 'cross-site') throw httpError(403,'Use the Place AI practice workspace.');
+  const { language,code,input } = await parse(req);
+  if (!['c','cpp'].includes(language) || typeof code !== 'string' || !code.trim() || Buffer.byteLength(code) > 16000
+      || typeof input !== 'string' || Buffer.byteLength(input) > 5000) {
+    throw httpError(400,'Choose C or C++ and enter up to 16 KB of code and 5 KB of input.');
+  }
+  const user = session(req,res);
+  const redis = await queue.client;
+  const rateKey = `place-ai:runner-rate:${user}:${Math.floor(Date.now()/60000)}`;
+  const rate = await redis.incr(rateKey);
+  if (rate === 1) await redis.expire(rateKey,120);
+  if (rate > 12) throw httpError(429,'You have reached the run limit. Wait a minute before trying again.');
+  const activeKey = `place-ai:runner-active:${user}`;
+  const active = await redis.incr(activeKey);
+  if (active === 1) await redis.expire(activeKey,60);
+  if (active > 3) {
+    await redis.decr(activeKey);
+    throw httpError(429,'Wait for your existing runs before starting more.');
+  }
+  try {
+    await runEvents.waitUntilReady();
+    const job = await queue.add('sandbox-run',{language,code,input},{
+      jobId:'sandbox-'+randomUUID(),attempts:1,
+      removeOnComplete:{age:60,count:100},removeOnFail:{age:60,count:100},
+    });
+    try {
+      return json(res,200,await job.waitUntilFinished(runEvents,30000));
+    } catch {
+      throw httpError(503,'Docker execution is temporarily unavailable. Check the runner health and try again.');
+    }
+  } finally {
+    await redis.decr(activeKey).catch(()=>{});
+  }
+}
+
+function checkDatabase() {
+  return new Promise(resolve => {
+    let settled = false;
+    const finish = value => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(value);
+    };
+    const timer = setTimeout(() => finish(false),1500);
+    db.query('SELECT 1').then(()=>finish(true),()=>finish(false));
+  });
+}
+
+async function getRunnerHealth() {
+  const now = Date.now();
+  if (runnerHealthCache.value && now-runnerHealthCache.checkedAt < 5000) return runnerHealthCache.value;
+  if (runnerHealthCache.promise) return runnerHealthCache.promise;
+  runnerHealthCache.promise = (async () => {
+    const [database,runner] = await Promise.allSettled([
+      checkDatabase(),
+      Promise.resolve(queue.client).then(client => client.get('place-ai:runner-health')),
+    ]);
+    let record = null;
+    if (runner.status === 'fulfilled' && runner.value) {
+      try { record = JSON.parse(runner.value); } catch {}
+    }
+    const workerAvailable = Boolean(record?.worker && Number.isFinite(record.updatedAt)
+      && Date.now() - record.updatedAt < 20000);
+    const dockerAvailable = Boolean(workerAvailable && record.dockerAvailable);
+    const judgeImageAvailable = Boolean(workerAvailable && record.judgeImageAvailable);
+    return {
+      available:database.status === 'fulfilled' && database.value && workerAvailable && dockerAvailable && judgeImageAvailable,
+      apiAvailable:database.status === 'fulfilled' && database.value,
+      workerAvailable,
+      dockerAvailable,
+      judgeImageAvailable,
+      architecture:dockerAvailable ? record.architecture : null,
+    };
+  })();
+  try {
+    const value = await runnerHealthCache.promise;
+    runnerHealthCache = {checkedAt:Date.now(),value,promise:null};
+    return value;
+  } catch (error) {
+    runnerHealthCache.promise = null;
+    throw error;
   }
 }
 
@@ -158,7 +248,9 @@ export async function handle(req,res,path) {
   try {
     const method = req.method;
     if (method === 'POST' && path === '/api/submissions') return await submit(req,res);
+    if (method === 'POST' && path === '/api/runner/runs') return await runPreview(req,res);
     if (method !== 'GET') return json(res,405,{error:'Method not allowed.'});
+    if (path === '/api/runner/health') return json(res,200,await getRunnerHealth());
     const slug = path.match(/^\/api\/problems\/([a-z0-9-]+)$/)?.[1];
     const contest = path.match(/^\/api\/contests\/([a-z0-9-]+)$/)?.[1];
     const streamId = path.match(new RegExp(`^/api/submissions/(${idPattern})/events$`))?.[1];

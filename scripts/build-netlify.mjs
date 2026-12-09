@@ -25,7 +25,7 @@ await rm(out,{recursive:true,force:true})
 await mkdir(out,{recursive:true})
 await copy('homepage-template/dist/index.html','index.html')
 await copy('homepage-template/dist/assets','home/assets')
-await copy('generated','vendor')
+await copy('generated/monaco','vendor/monaco')
 await copy('index.html','_pages/site.html')
 await copy('arena/index.html','_pages/arena.html')
 for(const file of [
@@ -83,10 +83,6 @@ await put('_headers',[
   '  X-Content-Type-Options: nosniff',
   '  Referrer-Policy: same-origin',
   "  Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://kedhar-components.pages.dev; font-src 'self' data:; worker-src 'self' blob:; script-src 'self' 'unsafe-eval'; frame-ancestors 'none'; base-uri 'self'",
-  '/vendor/clang-22.0.0-git20695-13/bundle.js',
-  '  Cache-Control: public, max-age=0, must-revalidate',
-  '/vendor/clang-22.0.0-git20695-13/parts/*',
-  '  Cache-Control: public, max-age=31536000, immutable',
   '/home/assets/*',
   '  Cache-Control: public, max-age=31536000, immutable',
 ].join('\n')+'\n')

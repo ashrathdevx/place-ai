@@ -100,6 +100,10 @@ createServer(async (req, res) => {
   }
   if (path === '/api/placement/roles') return handlePlacementFeed(req,res);
   if (path.startsWith('/api/evidence/') && path !== '/api/evidence/arena') return handleEvidence(req,res,path);
+  if (path === '/api/runner/health' && !api) {
+    res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
+    return res.end(JSON.stringify({available:false,apiAvailable:false,workerAvailable:false,dockerAvailable:false,judgeImageAvailable:false,architecture:null}));
+  }
   if (path.startsWith('/api/')) {
     if (api) return api.handle(req,res,path);
     const fallback = req.method === 'GET' ? fallbackCatalog(path,new URL(req.url,'http://localhost').searchParams) : undefined;
@@ -139,7 +143,7 @@ createServer(async (req, res) => {
     const data = await readFile(new URL(file, import.meta.url));
     res.writeHead(missing ? 404 : 200, {
       'Content-Type': (assets.get(path) ?? (vendor ? types[path.split('.').pop()] ?? 'application/octet-stream' : 'text/html')) + '; charset=utf-8',
-      'Cache-Control': path.startsWith('/vendor/clang-22.0.0-git20695-13/') ? 'public, max-age=31536000, immutable' : 'no-store',
+      'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff',
       'Referrer-Policy': 'same-origin',
       'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; script-src 'self' 'unsafe-eval'; frame-ancestors 'none'; base-uri 'self'",

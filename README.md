@@ -6,7 +6,7 @@ Place AI is becoming a data structures and algorithms visualization and practice
 
 ## Run locally
 
-Use Docker Desktop or Docker Engine with Compose. The first run downloads images and seeds the development database.
+Use Docker Desktop or Docker Engine with Compose. The first run downloads images and seeds the development database. The images select the host architecture automatically, including ARM64 on an Apple silicon MacBook M5 and Linux deployments.
 
 ```sh
 docker compose up --build -d
@@ -20,7 +20,7 @@ docker compose logs --tail=80 web worker
 docker compose down
 ```
 
-Stopping with `docker compose down` retains the local database, queue, and fixture volumes. Keep Docker running while using Run or Submit Fix. See the [development guide](docs/development.md) for a frontend-only workflow, test commands, and startup help.
+Run sends sample or custom input to the server-side Docker judge; Submit sends the source to the same isolated runner for grading. The Arena checks the worker and Docker Engine health and shows when execution is unavailable. Stopping with `docker compose down` retains the local database, queue, and fixture volumes. See the [development guide](docs/development.md) for a frontend-only workflow, test commands, and startup help.
 
 ## What works today
 

@@ -5,8 +5,7 @@ RUN npm ci --no-audit --no-fund
 COPY arena ./arena
 COPY components ./components
 COPY assets/theme.js assets/study-plan.js assets/practice-state.js assets/glass-navigation.js assets/glass-home.js assets/profile-menu.js assets/profile-settings.js ./assets/
-COPY scripts/build-ui.mjs scripts/build-browser-clang.mjs ./scripts/
-COPY scripts/browser-clang-notices ./scripts/browser-clang-notices
+COPY scripts/build-ui.mjs ./scripts/
 RUN npm run build:arena && npm prune --omit=dev
 
 FROM node:24-bookworm-slim AS homepage

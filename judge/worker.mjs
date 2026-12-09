@@ -1,4 +1,5 @@
 import { Worker } from 'bullmq';
+import { spawn } from 'node:child_process';
 import { db, queue, connection, queueName, readObject, enqueue, transaction } from './services.mjs';
 import { compile, runCase } from './container.mjs';
 import { classifyRun, compareOutput } from './verdict.ts';
@@ -63,11 +64,84 @@ async function execute({ id }) {
   await finish(id,'AC',maxRuntime);
 }
 
-const worker = new Worker(queueName, job => execute(job.data), {
+async function executeSandbox({ language,code,input }) {
+  const compilation = await compile(language,code);
+  if (compilation.error) return {verdict:'CE',error:compilation.error,stderr:compilation.error};
+  const result = await runCase(language,compilation.program,input,256,2000);
+  const verdict = classifyRun(result);
+  if (verdict) {
+    const error = verdict === 'TLE' ? 'Program exceeded the 2-second time limit.'
+      : verdict === 'MLE' ? 'Program exceeded the 256 MB memory limit.'
+        : result.stderr.slice(0,4000) || `Program exited with code ${result.code ?? 'unknown'}.`;
+    return {verdict,error,stderr:result.stderr.slice(0,4000),execution_time_ms:result.runtime};
+  }
+  return {verdict:'RUN_OK',stdout:result.stdout,stderr:result.stderr,execution_time_ms:result.runtime};
+}
+
+const worker = new Worker(queueName, job => job.name === 'sandbox-run' ? executeSandbox(job.data) : execute(job.data), {
   connection:{ ...connection,maxRetriesPerRequest:null },concurrency:Number(process.env.JUDGE_CONCURRENCY ?? 2),
 });
 worker.on('error', error => console.error('Worker connection:',error.message));
 worker.on('failed', (job,error) => console.error('Judge job failed:',job?.id,error.message));
+
+const healthKey = 'place-ai:runner-health';
+function dockerArchitecture() {
+  return new Promise(resolve => {
+    let output = '';
+    let settled = false;
+    const finish = value => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(value);
+    };
+    const child = spawn('docker',['info','--format','{{.Architecture}}'],{stdio:['ignore','pipe','ignore']});
+    const timer = setTimeout(() => { child.kill('SIGKILL');finish(null); },2500);
+    child.stdout.setEncoding('utf8');
+    child.stdout.on('data',chunk => { if (output.length < 80) output += chunk; });
+    child.once('error',() => finish(null));
+    child.once('close',code => {
+      if (code !== 0) return finish(null);
+      const value = output.trim().toLowerCase();
+      finish(value === 'aarch64' || value === 'arm64' ? 'arm64'
+        : value === 'x86_64' || value === 'amd64' ? 'amd64' : value.slice(0,32) || null);
+    });
+  });
+}
+
+function judgeImageAvailable() {
+  return new Promise(resolve => {
+    let settled = false;
+    const finish = value => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(value);
+    };
+    const child = spawn('docker',['image','inspect','--format','{{.Id}}',process.env.JUDGE_IMAGE ?? 'place-ai-judge:local'],{stdio:['ignore','ignore','ignore']});
+    const timer = setTimeout(() => { child.kill('SIGKILL');finish(false); },2500);
+    child.once('error',() => finish(false));
+    child.once('close',code => finish(code === 0));
+  });
+}
+
+let publishingHealth = false;
+async function publishRunnerHealth() {
+  if (publishingHealth) return;
+  publishingHealth = true;
+  try {
+    const architecture = await dockerArchitecture();
+    const imageAvailable = architecture ? await judgeImageAvailable() : false;
+    const client = await queue.client;
+    await client.set(healthKey,JSON.stringify({worker:true,dockerAvailable:Boolean(architecture),judgeImageAvailable:imageAvailable,architecture,updatedAt:Date.now()}),'EX',20);
+  } catch {
+    // The key expires on its own if the queue cannot be reached.
+  } finally {
+    publishingHealth = false;
+  }
+}
+void publishRunnerHealth();
+const healthInterval = setInterval(() => void publishRunnerHealth(),5000);
 
 let reconciling = false;
 async function reconcile() {
@@ -90,6 +164,7 @@ async function reconcile() {
 }
 const recovery = setInterval(reconcile,5000);
 for (const signal of ['SIGINT','SIGTERM']) process.once(signal,async () => {
+  clearInterval(healthInterval);
   clearInterval(recovery);
   await worker.close();
   await Promise.all([queue.close(),db.end()]);

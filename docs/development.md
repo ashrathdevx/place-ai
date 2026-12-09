@@ -21,9 +21,12 @@ Rebuild generated assets after editing Arena code. Student-site assets are serve
 | `npm run verify` | Syntax and TypeScript checks, unit and fixture tests, and Arena build |
 | `npm run wait:arena` | Waits for the database-backed catalog on a running stack |
 | `npm run test:smoke` | Live Docker judge, SSE verdicts, ownership, language coverage, contest scoring, and distinct acceptance |
+| `npm run test:runner-ui` | Arena sample/custom Run and verdict display through the Docker judge |
 | `npm run test:browser` | Chromium navigation and responsiveness, landing controls, drafts, and the Learn → Decode → Passport flow |
 
 For an end-to-end run, use a freshly seeded development stack. The API smoke check expects a clean seeded contest leaderboard. Run `npx playwright install chromium` once or use an installed Chrome with `PLACE_BROWSER_CHANNEL=chrome`. Tests default to `http://127.0.0.1:4173`. Set `PLACE_URL` to test another local origin.
+
+The runner UI smoke check uses the Docker-backed Compose stack and an installed Chrome. It verifies that Run submits sample/custom input through `/api/submissions`; no code is compiled in the browser. The health badge reports the Docker Engine architecture so Apple silicon and Linux runners can be checked on their native platform.
 
 ```sh
 docker compose up --build -d

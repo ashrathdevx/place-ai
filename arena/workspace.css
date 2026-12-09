@@ -160,6 +160,9 @@ body.working { height: 100vh; height: 100dvh; overflow: hidden; }
 .language { display: flex; align-items: center; gap: 7px; }
 .language select { margin: 0; border-color: var(--control-border); border-radius: var(--control-radius); font-size: var(--type-compact); padding: 4px 30px 4px 7px; }
 .solver-actions { display: flex; gap: 6px; margin-left: auto; }
+.runner-status { display: inline-flex; align-items: center; gap: 6px; color: var(--arena-muted); font-size: 11px; white-space: nowrap; }
+.runner-status::before { width: 7px; height: 7px; border-radius: 50%; background: #d18b45; content: ''; }
+.runner-status[data-ready="true"]::before { background: #2eaa79; }
 .solver-actions button:disabled { opacity: .64; cursor: not-allowed; transform: none; }
 .solver-actions .button.small { min-height: 32px; }
 .editor-box, .monaco-host, .editor-fallback { height: 100%; min-height: 0; width: 100%; min-width: 0; }
@@ -414,6 +417,7 @@ body.working .compiler-workspace-header .arena-nav { min-height:52px; }
   .solve[data-workspace=compiler] { padding-inline:8px; row-gap:4px; }
   .solve[data-workspace=compiler] .workspace-bar { gap:2px 6px; padding-inline:2px; }
   .solve[data-workspace=compiler] .solver-actions { gap:4px; }
+  .solve[data-workspace=compiler] .runner-status { display:none; }
   .solve[data-workspace=compiler] .workspace-compiler-toggle { margin-inline-end:0; }
   .solve[data-workspace=compiler] .statement > .editor-toolbar { gap:13px; }
   .solve[data-workspace=compiler] .pane-scroll { padding:20px 15px 34px; }

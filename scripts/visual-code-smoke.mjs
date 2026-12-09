@@ -4,12 +4,16 @@ import {chooseTheme} from './theme-test-helpers.mjs';
 const base=process.env.BASE_URL??'http://127.0.0.1:4173';
 const browser=await chromium.launch({channel:'chrome'});
 const failures=[];
+const runnerPosts=[];
 const c='#include <stdio.h>\nint main(void) { int n, x; long long sum = 0; scanf("%d", &n); while (n-- && scanf("%d", &x) == 1) sum += x; printf("%lld\\n", sum); return 0; }';
 const cpp='#include <iostream>\n#include <vector>\nint main() { int n; std::cin >> n; std::vector<int> a(n); long long sum = 0; for (int &x : a) { std::cin >> x; sum += x; } std::cout << sum << "\\n"; }';
 try{
   const p=await browser.newPage({viewport:{width:1440,height:1050},reducedMotion:'reduce'});
   p.on('pageerror',e=>failures.push(e.message));
   p.on('console', e=>{if(e.type()==='error')console.log('browser:',e.text());});
+  p.on('request',req=>{
+    if(req.method()==='POST'&&req.url().endsWith('/api/runner/runs'))runnerPosts.push(req.postDataJSON());
+  });
   const click=name=>p.getByRole('button',{name,exact:true}).click();
   const code=async source=>{
     await p.locator('.vc-editor-box .monaco-editor').waitFor();
@@ -32,13 +36,13 @@ try{
   assert.equal(await p.locator('.vw-tile[data-value-band=negative]').count(),0);
   await p.getByText('Value colors',{exact:true}).click();
   await click('Code');
+  await p.waitForFunction(()=>document.querySelector('[data-runner-status]')?.textContent.includes('connected'),{},{timeout:30000});
   assert.equal(await p.locator('[data-language]').inputValue(),'cpp');
   await code(cpp);
   await ended(/1 of 1 scenario passed/);
   await ended(/7 of 7 scenarios passed/,'Check examples');
   await p.locator('[data-language]').selectOption('c');
   await code(c);
-  await ended(/1 of 1 scenario passed/);
   await p.locator('[data-case]').selectOption('custom');
   await p.locator('.vc-custom input[name=values]').fill('-8, 0, 4, 12');
   await click('Load scenario');
@@ -51,11 +55,11 @@ try{
   });
   assert.match(await p.locator('[data-notice]').textContent(),/Full-program paste blocked/);
   await code('#include <stdio.h>\nint main(void) { return invalid; }');
-  await ended(/Compilation failed/);
+  await ended(/0 of 1 scenario passed/);
   assert.match(await p.locator('[data-results]').innerText(),/undeclared identifier/);
   await code('int main(void) { volatile unsigned x=0; for(;;) x=x+1; }');
   await ended(/0 of 1 scenario/);
-  assert.match(await p.locator('[data-results]').innerText(),/Time limit reached/);
+  assert.match(await p.locator('[data-results]').innerText(),/2-second time limit/);
   await code(c);
   await ended(/1 of 1 scenario passed/);
   await p.locator('[data-language]').selectOption('cpp');
@@ -75,6 +79,8 @@ try{
   assert.equal(await m.locator('.vw-lesson').isVisible(),false);
   assert.ok(await m.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   assert.deepEqual(failures,[]);
-  console.log('C17 and C++20 browser runs passed: standard/custom input, multiple cases, diagnostics, timeout recovery, drafts, paste guard and mobile.');
+  assert.ok(runnerPosts.length>=12,'Visualizer scenarios should use the Docker runner API');
+  assert.ok(runnerPosts.every(item=>['c','cpp'].includes(item.language)&&typeof item.input==='string'));
+  console.log('C17 and C++20 Docker runs passed: standard/custom input, multiple cases, diagnostics, timeout recovery, drafts, paste guard and mobile.');
 }finally{await browser.close();}
 

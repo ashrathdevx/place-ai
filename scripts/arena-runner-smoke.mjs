@@ -15,10 +15,13 @@ try{
       if(!localStorage.getItem('place-ai:draft:array-sum'))localStorage.setItem('place-ai:draft:array-sum',JSON.stringify({[language]:code}));
     },{language,code:source[language]});
     const page=await context.newPage();
-    const writes=[];
-    page.on('request',req=>{if(!['GET','HEAD','OPTIONS'].includes(req.method()))writes.push(req.method()+' '+req.url());});
+    const runs=[];
+    page.on('request',req=>{
+      if(req.method()==='POST'&&req.url().endsWith('/api/submissions'))runs.push(req.postDataJSON());
+    });
     await page.goto(url);
-    const run=page.getByRole('button',{name:'Run on device',exact:true});
+    await page.waitForFunction(()=>document.querySelector('.runner-status')?.dataset.ready==='true',{},{timeout:30000});
+    const run=page.getByRole('button',{name:'Run in Docker',exact:true});
     const verdict=page.getByRole('region',{name:'Verdict'});
     const actual=()=>verdict.locator('pre').first().innerText();
     await page.getByRole('combobox',{name:'Language',exact:true}).selectOption(language);
@@ -53,16 +56,13 @@ try{
       await execute('runtime failure','Runtime Error',/code 17/);
       await edit('int main(){volatile int a=0;while(true){a=1;}}');
       await execute('timeout','Time Limit Exceeded',/time limit/i);
-      await run.click();
-      await page.getByRole('button',{name:'Stop run'}).click();
-      await verdict.getByText('Run stopped.').waitFor();
-      await edit(source.cpp);
-      await execute('rerun after cancellation','Run complete',/^15\s*$/);
       await page.reload();
       await execute('saved draft after reload','Run complete',/^15\s*$/);
     }
-    assert.deepEqual(writes,[],'Running code must make no write requests');
-    console.log(language,'no write requests');
+    assert.ok(runs.length >= 2,'Run should post custom input to the Docker judge');
+    assert.ok(runs.every(item=>item.slug==='array-sum'&&item.language===language&&typeof item.customInput==='string'));
+    if(language==='cpp')assert.ok(runs.some(item=>item.customInput==='3\n10 -2 7'));
+    console.log(language,'server-side Docker runs',runs.length);
     await context.close();
   }
 }finally{await browser.close();}
