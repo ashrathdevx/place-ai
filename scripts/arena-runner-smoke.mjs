@@ -57,7 +57,8 @@ try{
       await edit('int main(){volatile int a=0;while(true){a=1;}}');
       await execute('timeout','Time Limit Exceeded',/time limit/i);
       await page.reload();
-      await execute('saved draft after reload','Run complete',/^15\s*$/);
+      await page.waitForFunction(()=>window.monaco?.editor?.getModels().at(-1)?.getValue().includes('while(true)'));
+      await execute('saved draft after reload','Time Limit Exceeded',/2000 ms time limit/i);
     }
     assert.ok(runs.length >= 2,'Run should post custom input to the Docker judge');
     assert.ok(runs.every(item=>item.slug==='array-sum'&&item.language===language&&typeof item.customInput==='string'));

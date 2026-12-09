@@ -73,7 +73,8 @@ try{
   await p.screenshot({path:'/tmp/place-ai-topic-native-dark.png',fullPage:true});
   const m=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2,reducedMotion:'reduce'});
   await m.goto(base+'/visualize?topic=binary-search');
-  await m.getByRole('button',{name:'Try it in code',exact:true}).click();
+  await m.getByRole('button',{name:'Visualization',exact:true}).click();
+  await m.getByRole('button',{name:'Code',exact:true}).click();
   await m.locator('.vc-lab').waitFor();
   assert.ok(await m.locator('[data-language] option').count()===2);
   assert.equal(await m.locator('.vw-lesson').isVisible(),false);

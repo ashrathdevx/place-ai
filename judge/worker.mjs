@@ -57,7 +57,13 @@ async function execute({ id }) {
     const result = await runCase(sub.language,compilation.program,input,sub.memory_limit_mb,sub.time_limit_ms);
     maxRuntime = Math.max(result.runtime,maxRuntime);
     const terminal = classifyRun(result);
-    if (terminal) return finish(id,terminal,maxRuntime,custom ? result.stderr.slice(0,4000) : null);
+    if (terminal) {
+      const diagnostics = result.stderr.slice(0,4000) || (terminal === 'RE'
+        ? `Program exited with code ${result.code ?? 'unknown'}.`
+        : terminal === 'TLE' ? `Program exceeded the ${sub.time_limit_ms} ms time limit.`
+          : `Program exceeded the ${sub.memory_limit_mb} MB memory limit.`);
+      return finish(id,terminal,maxRuntime,custom ? diagnostics : null);
+    }
     if (custom) return finish(id,'RUN_OK',maxRuntime,result.stdout);
     if (compareOutput(result.stdout,expected) === 'WA') return finish(id,'WA',maxRuntime);
   }
