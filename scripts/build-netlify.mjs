@@ -25,7 +25,7 @@ await rm(out,{recursive:true,force:true})
 await mkdir(out,{recursive:true})
 await copy('homepage-template/dist/index.html','index.html')
 await copy('homepage-template/dist/assets','home/assets')
-await copy('generated/monaco','vendor/monaco')
+await copy('generated','vendor')
 await copy('index.html','_pages/site.html')
 await copy('arena/index.html','_pages/arena.html')
 for(const file of [
@@ -88,4 +88,7 @@ await put('_headers',[
 ].join('\n')+'\n')
 const homepage=await readFile(join(out,'index.html'),'utf8')
 if(!homepage.includes('/home/assets/'))throw Error('Build the homepage with --base=/home/')
+for(const asset of ['vendor/arena.js','vendor/arena.css','vendor/paste-guard.js','vendor/monaco/vs/loader.js','vendor/logo-intro.css']){
+  await readFile(join(out,asset))
+}
 console.log('Netlify static preview built with '+practice.length+' practice problems; no code judge or database.')
