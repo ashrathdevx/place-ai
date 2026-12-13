@@ -132,6 +132,19 @@ function diagram(f,positions,t,showValues,id,first,reveal=false){
 const curves=[
   ['O(1)',()=>1,'var(--vw-text)'],['O(log n)',n=>Math.log2(n)||1,'var(--vw-mint)'],['O(n)',n=>n,'var(--vw-amber)'],['O(n log n)',n=>n*Math.log2(n)||1,'#3f7fa5'],['O(n²)',n=>n*n,'var(--vw-error)'],['O(2ⁿ)',n=>2**n,'#699544'],
 ];
+// Adapted from Shadcn Studio’s Bento Cards #10 (21st.dev): one source
+// branches into a staggered list. Lessons stay still and clickable after reveal.
+function subtopicCard(label,items,{open=false,current=null,group='',icons={},progress={}}={}){
+  const nodes=items.map((t,i)=>{
+    const metadata=esc(t.difficulty)+' · '+t.minutes+' min'+(progress[t.id]?.done?' · Completed':'');
+    return '<li style="--vw-branch-delay:'+Math.min(i*42,420)+'ms"><a href="'+href(t.id)+'" data-topic="'+esc(t.id)+'"'+
+      (t===current?' aria-current="page"':'')+'><span class="vw-subtopic-node" aria-hidden="true"></span><span class="vw-subtopic-label"><strong>'+esc(t.title)+'</strong><small>'+metadata+'</small></span><span class="vw-subtopic-arrow" aria-hidden="true">→</span></a></li>';
+  }).join('');
+  return '<details class="vw-library-card vw-subtopic-card"'+(group?' name="'+esc(group)+'"':'')+(open?' open':'')+'>'+
+    '<summary><span class="vw-subtopic-source" aria-hidden="true">'+(icons[label]??'⌘')+'</span>'+
+    '<span class="vw-subtopic-heading"><strong>'+esc(label)+'</strong><small>'+items.length+' '+(items.length===1?'subtopic':'subtopics')+'</small></span><span class="vw-subtopic-chevron" aria-hidden="true"></span></summary>'+
+    '<ul class="vw-subtopic-branches" aria-label="'+esc(label+' subtopics')+'">'+nodes+'</ul></details>';
+}
 export function mountVisualWorkspace(main) {
   document.body.classList.add('vw-route');
   const query=new URLSearchParams(location.search);
@@ -168,7 +181,7 @@ export function mountVisualWorkspace(main) {
   
   const mark=key=>{progress[topic.id]={...progress[topic.id], [key]:true};set('progress',progress);};
   if(!library)mark('seen');
-  main.innerHTML='<div class="page vw-page"><div class="wrap vw-shell"><header class="vw-head"><div class="vw-word"><p>PLACE AI <span> / </span> DSA WORKSPACE</p><h1 id="vw-catalog-title">Data Structures and Algorithms</h1><p class="vw-catalog-intro">Pick a topic to see how it works, step through an example, and try it with your own input.</p></div><div class="vw-search"><label for="vw-find">Search topics</label><input id="vw-find" type="search" placeholder="Search indexing, Big O, trees…" autocomplete="off" aria-controls="vw-results" aria-expanded="false"><div id="vw-results" class="vw-results" hidden></div></div></header><div class="vw-catalog" aria-label="DSA topic library"></div><div class="vw-toolbar"></div><nav class="vw-mobile" aria-label="Workspace panel">'+btn('Learning','panel-learn')+btn('Visualization','panel-visual')+'</nav><div class="vw-layout"><aside class="vw-learning" aria-label="Learning workspace"><nav class="vw-tabs" aria-label="Learning tabs"></nav><div class="vw-lesson"></div></aside><div class="vw-grip" role="separator" tabindex="0" aria-label="Resize learning panel" aria-orientation="vertical" aria-valuemin="32" aria-valuemax="62"></div><section class="vw-visual" aria-label="Interactive visual workspace"><nav class="vw-work-switch" aria-label="Topic workspace">'+btn('Visualize','view-trace')+btn('Code','view-code')+'<span>Explore the example, then test your understanding.</span></nav><div class="vw-trace-pane"><nav class="vw-modes" aria-label="Visualization modes"></nav><div class="vw-field controller"></div><div class="vw-controls"></div><div class="vw-stage"></div><div class="vw-status" role="status"></div></div><div class="vw-code-pane" hidden></div></section></div></div></div>';
+  main.innerHTML='<div class="page vw-page"><div class="wrap vw-shell"><header class="vw-head"><div class="vw-word"><p>PLACE AI <span> / </span> DSA WORKSPACE</p><h1 id="vw-catalog-title">Data Structures and Algorithms</h1><p class="vw-catalog-intro">Open a topic to see its lessons, then pick one to visualize.</p></div><div class="vw-search"><label for="vw-find">Search topics</label><input id="vw-find" type="search" placeholder="Search indexing, Big O, trees…" autocomplete="off" aria-controls="vw-results" aria-expanded="false"><div id="vw-results" class="vw-results" hidden></div></div></header><div class="vw-catalog" aria-label="DSA topic library"></div><div class="vw-toolbar"></div><nav class="vw-mobile" aria-label="Workspace panel">'+btn('Learning','panel-learn')+btn('Visualization','panel-visual')+'</nav><div class="vw-layout"><aside class="vw-learning" aria-label="Learning workspace"><nav class="vw-tabs" aria-label="Learning tabs"></nav><div class="vw-lesson"></div></aside><div class="vw-grip" role="separator" tabindex="0" aria-label="Resize learning panel" aria-orientation="vertical" aria-valuemin="32" aria-valuemax="62"></div><section class="vw-visual" aria-label="Interactive visual workspace"><nav class="vw-work-switch" aria-label="Topic workspace">'+btn('Visualize','view-trace')+btn('Code','view-code')+'<span>Explore the example, then test your understanding.</span></nav><div class="vw-trace-pane"><nav class="vw-modes" aria-label="Visualization modes"></nav><div class="vw-field controller"></div><div class="vw-controls"></div><div class="vw-stage"></div><div class="vw-status" role="status"></div></div><div class="vw-code-pane" hidden></div></section></div></div></div>';
   const $=s=>main.querySelector(s);
   const layout=$('.vw-layout'), results=$('#vw-results'), search=$('#vw-find'), shell=$('.vw-shell');
   const page=$('.vw-page');
@@ -194,17 +207,19 @@ export function mountVisualWorkspace(main) {
     ['Linked lists',['lists']],['Stacks & queues',['stacks']],
     ['Trees, graphs & counting',['trees','graphs','other']],
   ];
+  const catalogIcons={
+    'Start here: DSA basics':'01','C++ foundations':'C++','Arrays & search':'[ ]',
+    'Linked lists':'→','Stacks & queues':'≡','Trees, graphs & counting':'⌘',
+  };
   function renderCatalog(){
     const found=topicMatches(queryText);
-    $('.vw-catalog').innerHTML=catalogGroups.map(([name,sources],i)=>{
+    const filtering=Boolean(queryText.trim());
+    $('.vw-catalog').innerHTML=catalogGroups.map(([name,sources])=>{
       const items=found.filter(t=>sources.includes(t.group));
       if(!items.length)return '';
       const core=Object.values(lessonTopics).map(lookup).filter(t=>items.includes(t));
-      const isFiltering=Boolean(queryText.trim());
-      const visible=isFiltering||!core.length?items:core;
-      const extras=items.filter(t=>!visible.includes(t));
-      const links=list=>list.map(t=>'<li><a href="'+href(t.id)+'" data-topic="'+t.id+'"><span>'+esc(t.title)+'</span><span aria-hidden="true">→</span></a></li>').join('');
-      return '<section class="vw-library-card" aria-labelledby="vw-group-'+i+'"><h2 id="vw-group-'+i+'">'+esc(name)+'</h2><ul>'+links(visible)+'</ul>'+(extras.length?'<details><summary>'+extras.length+' more '+(extras.length===1?'topic':'topics')+'</summary><ul>'+links(extras)+'</ul></details>':'')+'</section>';
+      const ordered=[...new Set([...core,...items])];
+      return subtopicCard(name,ordered,{open:filtering,group:filtering?'':'vw-catalog-topic',icons:catalogIcons});
     }).join('')||'<p role="status">No topics match your search. Try arrays, linked lists, or BFS.</p>';
   }
   function catalog(push=false){
@@ -233,7 +248,7 @@ export function mountVisualWorkspace(main) {
   function hideResults(){results.hidden=true;search.setAttribute('aria-expanded','false');}
   search.oninput=()=>{queryText=search.value;openResults();};
   search.onfocus=openResults;
-  const foundCatalogLink=()=>[...main.querySelectorAll('.vw-catalog a')].find(a=>a.offsetHeight);
+  const foundCatalogLink=()=>$('.vw-catalog details[open] a')??$('.vw-catalog summary');
   search.onkeydown=e=>{
     if(e.key==='Escape'){hideResults();return;}
     if(e.key==='ArrowDown'){e.preventDefault();(library?(foundCatalogLink()):results.querySelector('a'))?.focus();}
@@ -300,7 +315,9 @@ export function mountVisualWorkspace(main) {
   function renderLesson(){
     const dest=$('.vw-lesson'), t=topic, l=lessonFor(t), list=examples(t);
     if(lessonTab==='Subtopics'){
-      dest.innerHTML='<h3>Topic map</h3>'+Object.entries(groups).map(([id,label])=>'<details '+(t.group===id?'open':'')+'><summary>'+esc(label)+'</summary><ul class="vw-topiclist">'+topics.filter(x=>x.group===id).map(x=>'<li><a href="'+href(x.id)+'" data-topic="'+x.id+'" '+(x===t?'aria-current="page"':'')+'>'+esc(x.title)+'<small>'+x.difficulty+' · '+x.minutes+' min · '+(progress[x.id]?.done?'Completed':'Explore / Studio')+'</small></a></li>').join('')+'</ul></details>').join('');return;
+      dest.innerHTML='<h3>Topic map</h3><div class="vw-subtopic-map">'+Object.entries(groups).map(([id,label])=>
+        subtopicCard(label,topics.filter(x=>x.group===id),{open:t.group===id,current:t,group:'vw-map-topic',progress})
+      ).join('')+'</div>';return;
     }
     if(lessonTab==='Examples'){
       dest.innerHTML='<h3>Load an example</h3><p>Try the same algorithm on different inputs.</p>'+list.map(([label,example],i)=>'<div class="vw-entry"><h4>'+esc(label)+'</h4><code>'+esc(example.filter(x=>x!=null).join(' | '))+'</code>'+ '<div class="vw-field-actions">'+btn('Visualize example','example','data-value="'+i+'"')+btn('Code this example','code-example','data-value="'+i+'"')+'</div></div>').join('');return;
