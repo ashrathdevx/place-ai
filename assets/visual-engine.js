@@ -24,9 +24,9 @@ export function trace(run,data) {
 }
 export function arrayRun(kind) {
   return ({a,target},e)=>{
-    const v=[...a], start=[...a];
+    const v=[...a], start=[...a], ids=a.map((_,i)=>i);
     let comparisons=0,writes=0;
-    const step=(label,msg,active=[],vars={},extra={})=>e(label,msg,v,active,{comparisons,writes,...vars},extra);
+    const step=(label,msg,active=[],vars={},extra={})=>e(label,msg,v,active,{comparisons,writes,...vars},{ids,...extra});
     const write=(index,value)=>{v[index]=value;writes++};
     const swap=(i,j)=>{if(i!==j){const temp=v[i];write(i,v[j]);write(j,temp)}};
     step('Ready','Start with '+v.length+' values.',[],target==null?{}:{target});
@@ -70,18 +70,20 @@ export function arrayRun(kind) {
       return step('Done','Largest sum: '+best+' (indices '+win.join('–')+').',win,{best},{range:win});
     }
     const cmp=(i,j,less=false)=>{comparisons++; step('Compare','Compare '+v[i]+' and '+v[j]+'.',[i,j]);return less?v[i]<v[j]:v[i]>v[j];};
-    const exchange=(i,j)=>{if(i!==j){swap(i,j);step('Write','Exchange the values at '+i+' and '+j+'.',[i,j]);}};
+    const exchange=(i,j)=>{if(i!==j){swap(i,j);[ids[i],ids[j]]=[ids[j],ids[i]];step('Write','Exchange the values at '+i+' and '+j+'.',[i,j]);}};
     if(kind==='bubble') {
       for(let j=v.length-1;j>0;j--){let changed=false;for(let i=0;i<j;i++){if(cmp(i,i+1)){exchange(i,i+1);changed=true;}}if(!changed)break;}
     } else if(kind==='merge'){
       const merge=(l,r,depth=0)=>{
         if(r-l<2)return;
         const m=Math.floor((l+r)/2);merge(l,m,depth+1);merge(m,r,depth+1);
-        const left=v.slice(l,m),right=v.slice(m,r);
+        const left=v.slice(l,m),right=v.slice(m,r), origins=ids.slice(l,r);
         let i=0,j=0;
         for(let k=l;k<r;k++){
           if(i<left.length&&j<right.length){comparisons++;step('Compare','Merge: compare '+left[i]+' and '+right[j]+'.',[k],{depth},{range:[l,r-1]});}
-          const x=j>=right.length||(i<left.length&&left[i]<=right[j])?left[i++]:right[j++];
+          const takeLeft=j>=right.length||(i<left.length&&left[i]<=right[j]);
+          ids[k]=origins[takeLeft?i:m-l+j];
+          const x=takeLeft?left[i++]:right[j++];
           write(k,x);step('Write','Write '+x+' at index '+k+'.',[k],{depth},{range:[l,r-1]});
         }
       };merge(0,v.length);
@@ -98,29 +100,29 @@ export function arrayRun(kind) {
       for(let n=v.length-1;n>0;n--){exchange(0,n);sift(0,n);}
     } else {
       for(let i=1;i<v.length;i++){
-        const key=v[i];let j=i;
+        const key=v[i], keyId=ids[i];let j=i;
         while(j>0){
           comparisons++;step('Compare','Compare held value '+key+' with '+v[j-1]+'.',[j-1,j],{key});
           if(v[j-1]<=key)break;
-          write(j,v[j-1]);step('Write','Shift '+v[j]+' one slot right.',[j],{key});j--;
+          ids[j]=ids[j-1];write(j,v[j-1]);step('Write','Shift '+v[j]+' one slot right.',[j],{key});j--;
         }
-        if(j!==i){write(j,key);step('Write','Insert '+key+' at index '+j+'.',[j]);}
+        if(j!==i){ids[j]=keyId;write(j,key);step('Write','Insert '+key+' at index '+j+'.',[j]);}
       }
     }
     step('Done','Sorted in ascending order.',[]);
   };
 }
 export function arrayEdit({a,target,kind},e){
-  const v=[...a]; e('Ready','Array slots are numbered from zero.',v);
+  const ids=a.map((_,i)=>i), v=[...a]; e('Ready','Array slots are numbered from zero.',v,[],{},{ids});
   const at=kind==='delete'?target:target.index;
   if(kind==='delete'){
     const old=v[at];
-    for(let i=at;i<v.length-1;i++){v[i]=v[i+1];e('Write','Shift index '+(i+1)+' left into '+i+'.',v,[i]);}
-    v.pop();e('Done','Removed '+old+'.',v);
+    for(let i=at;i<v.length-1;i++){ids[i]=ids[i+1];v[i]=v[i+1];e('Write','Shift index '+(i+1)+' left into '+i+'.',v,[i],{},{ids,source:i+1});}
+    ids.pop();v.pop();e('Done','Removed '+old+'.',v,[],{},{ids});
   }else{
     v.push(null);
-    for(let i=v.length-1;i>at;i--){v[i]=v[i-1];e('Write','Move index '+(i-1)+' right to open a slot.',v,[i]);}
-    v[at]=target.value;e('Done','Inserted '+target.value+' at index '+at+'.',v,[at]);
+    for(let i=v.length-1;i>at;i--){ids[i]=ids[i-1];v[i]=v[i-1];e('Write','Move index '+(i-1)+' right to open a slot.',v,[i],{},{ids,source:i-1});}
+    ids[at]=a.length;v[at]=target.value;e('Done','Inserted '+target.value+' at index '+at+'.',v,[at],{},{ids});
   }
 }
 export function linked(kind){

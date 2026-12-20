@@ -97,7 +97,7 @@ export function ShaderBackground({className}: {className?:string}) {
     }
     function draw(now:number){
       raf=0
-      if(disposed||lost)return
+      if(disposed||lost||!gl||!canvas)return
       elapsed+=last?Math.min(now-last,40)/1000:0
       last=now
       gl.uniform1f(time,elapsed)

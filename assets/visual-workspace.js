@@ -1,3 +1,4 @@
+import {universe,race} from './logic-universe.js';
 import {alternateDiagram,formatOptions,formatLabel,formatHint,formatThumbnail,selectedFormat,graphLayers} from './visual-formats.js';
 import {createVisualExample,visualStyles,styleId} from './visual-generator.js';
 import {growthSizes} from './visual-foundations.js';
@@ -533,6 +534,16 @@ export function mountVisualWorkspace(main) {
   const halt=()=>{playing=false;clearTimeout(timer);timer=null;};
   const status=msg=>$('.vw-status').textContent=msg;
   const haltOther=()=>{otherPlaying=false;clearTimeout(otherTimer);otherTimer=null;};
+  let logic=query.get('universe')==='1';
+  function pauseScene(){
+    halt();haltOther();
+    const button=$('[data-action="play"]');
+    if(button)button.textContent='Play';
+    const second=$('[data-action="other-play"]');
+    if(second)second.textContent='Play second';
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseScene()});
+  window.addEventListener('pagehide',pauseScene);
   const ready=()=>{halt();haltOther();step=0;otherStep=0;treePrompt=false;treeFeedback='';};
   /* From Uiverse.io by gharsh11032000 - https://uiverse.io/gharsh11032000/selfish-owl-57
      MIT License, Copyright (c) gharsh11032000 (Harsh Gupta) */
@@ -740,7 +751,7 @@ export function mountVisualWorkspace(main) {
     field.innerHTML='<label>Compare with <select data-compare><option value="">Choose an algorithm</option>'+opts.map(t=>'<option value="'+t.id+'" '+(compare===t?'selected':'')+'>'+esc(t.title)+'</option>').join('')+'</select></label><p>Both traces use identical input. Compare event counts with the same meaning, not animation length.</p>'+(compare?'<label class="vw-toggle"><input type="checkbox" data-independent '+(independent?'checked':'')+'> Control second trace independently</label>':'');
   }
   function buildControls(){
-    $('.vw-controls').innerHTML=(mode==='Explore'?'<details class="vw-inline-edit"><summary>Edit example</summary>'+editor(args)+'<p role="alert"></p></details>':'')+'<div class="vw-transport">'+btn('← Previous','prev','aria-label="Previous step"')+btn('Play','play','aria-keyshortcuts="Space"')+btn('Next →','next','aria-label="Next step"')+'<span data-steps></span>'+btn(playbackOpen?'Less':'Options','playback','aria-expanded="'+playbackOpen+'" aria-controls="vw-playback-options"')+'</div><label class="vw-track"><span class="vw-sr">Timeline</span><input type="range" aria-label="Timeline" data-timeline min="0" max="'+((other.length&&!independent?Math.max(frames.length,other.length):frames.length)-1)+'" value="0"></label><div id="vw-playback-options" class="vw-views" '+(playbackOpen?'':'hidden')+'>'+btn('Reset','reset','aria-label="Reset to first step"')+btn('Go to result','end','aria-label="Last step"')+btn('−','zoom-out','aria-label="Zoom out"')+btn('Fit','fit','aria-label="Fit visualization"')+btn('+','zoom-in','aria-label="Zoom in"')+btn('Fullscreen','full')+'<label class="vw-value-switch"><input type="checkbox" data-value-colors '+(showValues?'checked':'')+'> Value colors</label><label>Speed <select data-pace aria-label="Playback speed">'+[.5,1,1.5,2,3].map(n=>'<option '+(n===pace?'selected':'')+'>'+n+'</option>').join('')+'</select></label></div>'+(other.length&&independent?'<div class="vw-views">'+btn('Second ←','other-prev')+btn('Play second','other-play')+btn('Second →','other-next')+'</div>':'');
+    $('.vw-controls').innerHTML=btn('Logic Universe','universe','aria-pressed="'+logic+'" class="lu-toggle"')+(mode==='Explore'?'<details class="vw-inline-edit"><summary>Edit example</summary>'+editor(args)+'<p role="alert"></p></details>':'')+'<div class="vw-transport">'+btn('← Previous','prev','aria-label="Previous step"')+btn('Play','play','aria-keyshortcuts="Space"')+btn('Next →','next','aria-label="Next step"')+'<span data-steps></span>'+btn(playbackOpen?'Less':'Options','playback','aria-expanded="'+playbackOpen+'" aria-controls="vw-playback-options"')+'</div><label class="vw-track"><span class="vw-sr">Timeline</span><input type="range" aria-label="Timeline" data-timeline min="0" max="'+((other.length&&!independent?Math.max(frames.length,other.length):frames.length)-1)+'" value="0"></label><div id="vw-playback-options" class="vw-views" '+(playbackOpen?'':'hidden')+'>'+btn('Reset','reset','aria-label="Reset to first step"')+btn('Go to result','end','aria-label="Last step"')+btn('−','zoom-out','aria-label="Zoom out"')+btn('Fit','fit','aria-label="Fit visualization"')+btn('+','zoom-in','aria-label="Zoom in"')+btn('Fullscreen','full')+'<label class="vw-value-switch"><input type="checkbox" data-value-colors '+(showValues?'checked':'')+'> Value colors</label><label>Speed <select data-pace aria-label="Playback speed">'+[.5,1,1.5,2,3].map(n=>'<option '+(n===pace?'selected':'')+'>'+n+'</option>').join('')+'</select></label></div>'+(other.length&&independent?'<div class="vw-views">'+btn('Second ←','other-prev')+btn('Play second','other-play')+btn('Second →','other-next')+'</div>':'');
 
   }
   function treeLab(f,stackInDiagram=false){
@@ -801,6 +812,16 @@ export function mountVisualWorkspace(main) {
     const choices=next?[...new Set([next.label,...topic.steps])].slice(0,3).sort():[];
     const focusedOperation = stage.contains(document.activeElement) && document.activeElement.dataset.action==='jump-op' ? document.activeElement.dataset.value : null;
     stage.innerHTML=scene(f,topic)+(compare&&other.length?scene(other[independent?otherStep:Math.min(step,other.length-1)],compare,true):'')+(mode==='Explore'&&prediction&&next?'<details class="vw-prediction"><summary>What will happen next?</summary><p>Pick the next action, or reveal it.</p><div class="vw-field-actions">'+(choices.length>1?choices.map(label=>btn(esc(label),'predict-answer','data-value="'+esc(label)+'"')).join(''):'')+btn('Reveal next step','reveal')+'</div></details>':'');
+    if(logic){
+      try {
+        universe(stage,frames,Math.min(step,frames.length-1),topic.id,pace,pauseScene);
+        if(compare&&other.length)race(stage,topic.title,compare.title,f,other[independent?otherStep:Math.min(step,other.length-1)]);
+      } catch(error) {
+        stage.querySelector('.lu-panel')?.remove();
+        status('Logic Universe unavailable. Showing the original diagram.');
+        console.error(error);
+      }
+    }
     if(focusedOperation!==null) [...stage.querySelectorAll('[data-action="jump-op"]')].find(el=>el.dataset.value===focusedOperation)?.focus({preventScroll:true});
     [...stage.querySelectorAll('.vw-canvas')].forEach((el,i)=>{if(old[i]){el.scrollLeft=old[i][0];el.scrollTop=old[i][1];}});
     const total=other.length&&!independent?Math.max(frames.length,other.length):frames.length;
@@ -829,6 +850,14 @@ export function mountVisualWorkspace(main) {
   }
   async function action(a,value){
     switch(a){
+      case 'universe':{
+        pauseScene();logic=!logic;
+        const url=new URL(location.href);
+        if(logic)url.searchParams.set('universe','1');else url.searchParams.delete('universe');
+        history.replaceState(history.state,'',url);
+        $('[data-action="universe"]').setAttribute('aria-pressed',String(logic));
+        renderFrame();break;
+      }
       case 'open-generator':halt();haltOther();mode='Generate Visual';draftApplied=false;mobile='visual';render();$('.vw-generate [name=topic]')?.focus({preventScroll:true});break;
       case 'diagram-format':{
         const selected=lookup($('.vw-generate [name=topic]')?.value)??topic;
@@ -882,7 +911,7 @@ export function mountVisualWorkspace(main) {
       case 'practice-example':case 'example':labView='trace';clearCode();compare=null;other=[];mode='Explore';mobile='visual';make(a==='practice-example'?practiceFor(topic).input:examples(topic)[Number(value)][1]);break;
       case 'first': case 'reset':move(0);break;
       case 'prev':move(step-1);break;
-      case 'predict-answer':{const correct=frames[step+1]?.label;if(!correct)break;move(step+1);status(value===correct?'Correct. '+frames[step].message:'The next action was '+correct.toLowerCase()+'. '+frames[step].message);break;}
+      case 'predict-answer':{const correct=frames[step+1]?.label;if(!correct)break;if(value!==correct){pauseScene();status('Try again or reveal the next step.');break;}move(step+1);status(value===correct?'Correct. '+frames[step].message:'The next action was '+correct.toLowerCase()+'. '+frames[step].message);break;}
       case 'reveal':case 'next':move(step+1);break;
       case 'end':move((other.length&&!independent?Math.max(frames.length,other.length):frames.length)-1);break;
       case 'play':if(treePrompt){treePrompt=false;treeFeedback='';}if(playing){halt();renderFrame();break;}if(step>=(other.length&&!independent?Math.max(frames.length,other.length):frames.length)-1)step=0;playing=true;renderFrame();tick();break;
@@ -1054,7 +1083,7 @@ export function mountVisualWorkspace(main) {
     }
     if(node.matches('[data-pace]'))pace=Number(node.value);
     if(node.matches('[data-value-colors]')){showValues=node.checked;set('value-colors',showValues);renderFrame();}
-    if(node.matches('[data-predict]')){prediction=node.checked;renderFrame();}
+    if(node.matches('[data-predict]')){pauseScene();prediction=node.checked;renderFrame();}
     if(node.matches('[data-independent]')){haltOther();independent=node.checked;otherStep=Math.min(step,other.length-1);buildControls();move(step);}
     if(node.matches('[data-compare]')){
       const next=lookup(node.value), previous=compare;
@@ -1070,12 +1099,13 @@ export function mountVisualWorkspace(main) {
   shell.addEventListener('keydown',e=>{
     if(library||labView==='code')return;
     if(e.key==='Escape'&&focus&&!e.defaultPrevented&&!e.target.closest('input')){focus=false;render();return;}
-    if(e.target.closest('input,select,textarea,button,a,[role=separator]'))return;
+    if(e.target.closest('input,select,textarea,button,a,summary,[role=separator]'))return;
     const a={ArrowLeft:'prev',ArrowRight:'next',' ':'play',Home:'first',End:'end'}[e.key];
     if(a&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();void action(a);}
   });
   window.addEventListener('popstate',()=>{
     const q=new URLSearchParams(location.search);
+    logic=q.get('universe')==='1';
     visualStyle=styleId(q.get('style')??read('visual-style','midnight'));
     if(isCatalog(q)||(q.has('topic')&&!lookup(q.get('topic')))){catalog();return;}
     $('#binary-replay')?.remove();pick(lookup(q.get('topic'))??(q.get('mode')==='binary-replay'?lookup('binary-search'):defaultTopic),{push:false});
