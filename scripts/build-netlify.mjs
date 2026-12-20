@@ -29,7 +29,8 @@ await copy('generated','vendor')
 await copy('index.html','_pages/site.html')
 await copy('arena/index.html','_pages/arena.html')
 for(const file of [
-  'app.js','dsa-notes.js','visual-engine.js','visual-bfs.js','visual-language.js','visual-lessons.js','visual-foundations.js','visual-code.js','visual-scenarios.js','visual-registry.js','visual-workspace.js','visual-generator.js','visual-formats.js','viz-style-midnight.png','viz-style-blueprint.png','viz-style-notebook.png','viz-style-arcade.png','visual-workspace.css','mascot.js','knot-scene.js','mascot.css','sort-preview.js',
+  'absortile-bold.ttf','cagliostro-regular.ttf','compiler-title-kelvinch-italic.ttf','minipax-regular.woff2','plata-sans-bold.ttf','plata-sans-regular.ttf','plata-sans-semibold.ttf','practice-description-brownil.ttf','practice-problems-merom-sans-bold.ttf','practice-title-mckitrick.woff2','practice-title-superia-bold.ttf','visualizer-card-constructium.ttf','visualizer-label-saigon-sans-semibold.ttf','visualizer-title-lemon.ttf',
+  'logic-universe.js','app.js','dsa-notes.js','visual-engine.js','visual-bfs.js','visual-language.js','visual-lessons.js','visual-foundations.js','visual-code.js','visual-scenarios.js','visual-registry.js','visual-workspace.js','visual-generator.js','visual-formats.js','viz-style-midnight.png','viz-style-blueprint.png','viz-style-notebook.png','viz-style-arcade.png','visual-workspace.css','mascot.js','knot-scene.js','mascot.css','sort-preview.js',
   'binary-round.js','binary-replay.js','data.js','placement.js','placement-data.js','placement.css',
   'site.css','glass-navigation.css','glass-navigation.js','glass-home.js','tokens.css','theme.js',
   'page-loader-start.js','page-loader.css','profile-menu.js','profile-menu.css','sky-toggle.css','profile-settings.js','mark.svg','place-ai-logo.png','node-icon.svg','node-brand.css','node-wordmark.png','node-wordmark-dark.png','node-home.css','node-home-maple.jpg','node-login.css','place-typography.css'

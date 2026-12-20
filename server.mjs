@@ -14,6 +14,7 @@ const assets = new Map([
   ['/assets/dsa-notes.js', 'text/javascript'],
   ['/assets/visual-language.js', 'text/javascript'],
   ['/assets/visual-bfs.js', 'text/javascript'],
+  ['/assets/logic-universe.js', 'text/javascript'],
   ['/assets/visual-engine.js', 'text/javascript'],
   ['/assets/visual-lessons.js', 'text/javascript'],
   ['/assets/visual-foundations.js', 'text/javascript'],
