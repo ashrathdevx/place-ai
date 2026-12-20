@@ -135,7 +135,7 @@ export function ProfileDropdown() {
           <p role="status">{notice}</p>
         </>}
         {view === 'privacy' && <>
-          <p>Your editable profile and preferences are stored in this browser. The Arena sends submitted code to the local Place AI server for judging.</p>
+          <p>Your editable profile and preferences are stored in this browser. The Arena sends submitted code to the local Node server for judging.</p>
           <p>Use My profile to edit your local preferences. This workspace has no account sign-in or sign-out.</p>
           <a href="/profile/edit" onClick={() => close()}>Manage profile settings</a>
         </>}

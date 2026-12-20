@@ -9,6 +9,14 @@ body #header, body .arena-header {
   backdrop-filter: blur(24px) saturate(155%);
   box-shadow: 0 8px 28px #080e241a, inset 0 1px var(--glass-edge);
 }
+/* Leave the centered nav and edge controls intact without the outer pill. */
+body #header.header--bare, body #arena .arena-header {
+  background: transparent;
+  border-color: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+}
 #header .header-inner, .arena-header .arena-nav {
   width: auto;
   min-height: 58px;
@@ -53,16 +61,6 @@ body #header, body .arena-header {
 #header #nav a:is(:hover, :focus-visible, [aria-current]), .arena-header #arena-navigation a:is(:hover, :focus-visible, [aria-current]) {
   color: var(--text);
 }
-.glass-indicator {
-  position: absolute;
-  inset: 0 auto auto 0;
-  z-index: -1;
-  border-radius: 24px;
-  background: color-mix(in srgb, var(--blue) 12%, var(--surface));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 20%, transparent);
-  pointer-events: none;
-  transition: transform 240ms cubic-bezier(.2,.75,.25,1), width 240ms, height 240ms, opacity 150ms;
-}
 #header :is(a, button):active, .arena-header :is(a, button):active { scale: .96; }
 #header :is(a, button, select):focus-visible, .arena-header :is(a, button, select):focus-visible {
   outline: 2px solid var(--blue);
@@ -95,88 +93,127 @@ body #header, body .arena-header {
   from { opacity: 0; transform: translateY(-5px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  #header #nav a, .arena-header #arena-navigation a, .glass-indicator,
+  #header #nav a, .arena-header #arena-navigation a,
   .solver-tab, .text-button[aria-pressed] { transition: none; }
   #header #nav.open, .arena-header #arena-navigation.is-open { animation: none; }
 }
 
-/* Tubelight rail: desktop links stay centered; mobile keeps the compact menu. */
-#header #nav.tubelight-nav, .arena-header #arena-navigation.tubelight-nav {
-  --tube-color: var(--blue);
-  gap: 3px;
-}
-#header #nav.tubelight-nav a, .arena-header #arena-navigation.tubelight-nav a {
+/* Glow Menu: frosted rail and two faces that flip around the link's lower edge.
+   The route accent stays inside the navigation, not the page background. */
+nav.glow-menu:is(#nav, #arena-navigation, #gf-place-links) {
+  --menu-ink: #D4193C;
+  --menu-label: #182230;
+  --menu-face: #fff;
+  --menu-line: #dedee2;
   position: relative;
   isolation: isolate;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
+  gap: 4px;
+  padding: 5px;
+  border: 1px solid var(--menu-line);
+  border-radius: 16px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--menu-face) 96%, transparent),
+    color-mix(in srgb, var(--menu-face) 76%, transparent));
+  backdrop-filter: blur(16px);
+  box-shadow: 0 5px 16px #00000014;
+}
+:root[data-theme=dark] nav.glow-menu:is(#nav, #arena-navigation, #gf-place-links) {
+  --menu-ink: #fff;
+  --menu-label: #F2F2F2;
+  --menu-face: #141414;
+  --menu-line: #3b3b3b;
+}
+nav.glow-menu::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 120%, color-mix(in srgb, var(--menu-ink) 13%, transparent), transparent 73%);
+  opacity: 0;
+  transition: opacity .5s ease;
+}
+nav.glow-menu:focus-within::before { opacity: 1; }
+nav.glow-menu:is(#nav, #arena-navigation, #gf-place-links) > a {
+  position: relative;
+  display: inline-grid;
+  isolation: isolate;
+  align-items: stretch;
   min-height: 44px;
-  padding-inline: clamp(10px, 1.15vw, 17px);
+  padding: 0;
+  border-radius: 12px;
+  perspective: 600px;
   font-weight: 650;
   text-decoration: none;
 }
-#header #nav.tubelight-nav a[aria-current], .arena-header #arena-navigation.tubelight-nav a[aria-current] {
-  color: var(--accent-text, var(--tube-color));
-  background: color-mix(in srgb, var(--tube-color) 8%, transparent);
-}
-.tubelight-nav .glass-indicator, .tubelight-highlight {
-  background: color-mix(in srgb, var(--tube-color) 10%, transparent);
-  box-shadow: none;
-}
-.tubelight-highlight {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  pointer-events: none;
-}
-.tubelight-nav .glass-indicator::before, .tubelight-highlight::before {
+nav.glow-menu > a::before {
   content: "";
   position: absolute;
-  inset-block-start: -3px;
-  inset-inline-start: 50%;
-  translate: -50% 0;
-  width: 28px;
-  height: 3px;
-  border-radius: 6px;
-  background: var(--tube-color);
-  box-shadow: 0 0 7px color-mix(in srgb, var(--tube-color) 75%, transparent),
-              0 6px 15px 4px color-mix(in srgb, var(--tube-color) 31%, transparent);
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(ellipse, color-mix(in srgb, var(--menu-ink) 21%, transparent), transparent 76%);
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(.8);
+  transition: opacity .5s ease, transform .5s cubic-bezier(.2,.8,.2,1);
 }
-.tubelight-icon { display: none; flex: none; }
-@media (width > 1020px) {
-  #header #nav.tubelight-nav {
-    padding: 3px;
-    border: 1px solid var(--glass-edge);
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--surface) 45%, transparent);
-    box-shadow: inset 0 1px var(--glass-edge), 0 3px 12px #080e2412;
+nav.glow-menu > a:is([aria-current], :focus-visible)::before { opacity: 1; transform: scale(1.32); }
+nav.glow-menu:is(#nav, #arena-navigation, #gf-place-links) > a:is([aria-current], :focus-visible) {
+  color: var(--menu-label);
+}
+.glow-menu__face {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  padding: 0 clamp(8px, 1vw, 15px);
+  pointer-events: none;
+  backface-visibility: hidden;
+  transition: transform .5s cubic-bezier(.2,.8,.2,1), opacity .4s ease;
+}
+.glow-menu__face svg { width: 18px; height: 18px; flex: none; }
+.glow-menu__face--front { transform-origin: center bottom; }
+.glow-menu__face--back {
+  position: absolute;
+  inset: 0;
+  transform-origin: center top;
+  transform: rotateX(90deg);
+  opacity: 0;
+  color: var(--menu-label);
+}
+nav.glow-menu > a:focus-visible .glow-menu__face--front { transform: rotateX(-90deg); opacity: 0; }
+nav.glow-menu > a:focus-visible .glow-menu__face--back { transform: rotateX(0deg); opacity: 1; }
+@media (hover: hover) and (pointer: fine) {
+  nav.glow-menu:hover::before { opacity: 1; }
+  nav.glow-menu > a:hover::before { opacity: 1; transform: scale(1.32); }
+  nav.glow-menu > a:hover .glow-menu__face--front { transform: rotateX(-90deg); opacity: 0; }
+  nav.glow-menu > a:hover .glow-menu__face--back { transform: rotateX(0deg); opacity: 1; }
+}
+@media (max-width: 1020px) {
+  nav.glow-menu:is(#nav.open, #arena-navigation.is-open) {
+    position: absolute;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 136px), 1fr));
   }
 }
-@media (width > 800px) {
-  .arena-header #arena-navigation.tubelight-nav {
-    padding: 3px;
-    border: 1px solid var(--glass-edge);
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--surface) 45%, transparent);
-    box-shadow: inset 0 1px var(--glass-edge), 0 3px 12px #080e2412;
+@media (max-width: 840px) {
+  nav.glow-menu#gf-place-links {
+    position: absolute;
+    width: max-content;
+    min-width: 145px;
+    grid-template-columns: 1fr;
   }
+  nav.glow-menu#gf-place-links .glow-menu__face { justify-content: flex-start; }
 }
-@media (width <= 800px) {
-  .tubelight-nav .tubelight-icon { display: block; }
+@media (max-width: 800px) {
+  nav.glow-menu#arena-navigation.is-open > a { display: inline-grid; }
 }
-
-/* Keep the Tubelight neutral against the pure-black dark theme. */
-:root[data-theme=dark] #header #nav.tubelight-nav,
-:root[data-theme=dark] .arena-header #arena-navigation.tubelight-nav {
-  --tube-color: #fff;
+@media (prefers-reduced-motion: reduce) {
+  nav.glow-menu::before, nav.glow-menu > a::before, .glow-menu__face {
+    transition: none;
+  }
+  nav.glow-menu > a .glow-menu__face--front.glow-menu__face { transform: none; opacity: 1; }
+  nav.glow-menu > a .glow-menu__face--back.glow-menu__face { visibility: hidden; }
 }
-:root[data-theme=dark] #header #nav.tubelight-nav a[aria-current],
-:root[data-theme=dark] .arena-header #arena-navigation.tubelight-nav a[aria-current] {
-  text-shadow: 0 0 10px rgb(255 255 255 / .38);
-}
-
 
 /* The shared glass Home link carries the extruded smile symbol. */
 :is(#header, .arena-header) .brand-smile {
@@ -268,4 +305,42 @@ body #header, body .arena-header {
 @media (max-width: 375px) {
   .arena-header .header-brand-group .brand { font-size: 0; }
   .arena-header .header-brand-group .brand span { margin: 0; }
+}
+
+/* Limelight: a top-mounted lamp casts a soft cone over the current link. */
+nav.glow-menu > a[aria-current="page"]:not(:focus-visible)::before { opacity: 0; }
+.glow-menu > a[aria-current="page"] .glow-menu__beam {
+  position: absolute;
+  inset: -5px auto auto 50%;
+  width: 44px;
+  height: 5px;
+  z-index: -1;
+  transform: translateX(-50%);
+  pointer-events: none;
+  border-radius: 99px;
+  background: var(--menu-ink);
+  box-shadow: 0 0 7px color-mix(in srgb, var(--menu-ink) 48%, transparent),
+    0 38px 17px color-mix(in srgb, var(--menu-ink) 22%, transparent);
+}
+.glow-menu__beam::after {
+  content: "";
+  position: absolute;
+  inset: 5px -30% auto;
+  height: 45px;
+  clip-path: polygon(5% 100%, 25% 0, 75% 0, 95% 100%);
+  background: linear-gradient(to bottom,
+    color-mix(in srgb, var(--menu-ink) 30%, transparent), transparent);
+}
+@media (max-width: 1020px) {
+  nav.glow-menu:is(#nav.open, #arena-navigation.is-open) .glow-menu__beam { top: 0; height: 3px; }
+}
+@media (max-width: 840px) {
+  nav.glow-menu#gf-place-links .glow-menu__beam { top: 0; height: 3px; }
+}
+
+/* Desktop workspace edge alignment: keep the equal-column nav centered. */
+@media(width > 1020px){
+  body #header.header--bare,body #arena .arena-header{width:calc(100% - 12px)}
+  body.vw-route #header.header--bare{width:100%}
+  body.vw-route #header.header--bare .header-inner{padding-inline:24px}
 }

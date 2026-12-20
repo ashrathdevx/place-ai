@@ -1,6 +1,6 @@
 :root {
   color-scheme: light;
-  --bg:#F6F8FC; --surface:#FFFFFF; --subtle:#EDF2FA;
+  --bg:#FFFFFF; --surface:#FFFFFF; --subtle:#EDF2FA;
   --text:#182230; --muted:#475569; --border:#D8E1ED; --control-border:#78869B;
   --blue:#174EA6; --on-accent:#FFFFFF;
   --green:#146C43; --warning:#805300; --error:#B42318;
@@ -19,10 +19,10 @@
   --type-title:2rem; --type-display:3.5rem;
   --leading-label:1.125rem; --leading-control:1.25rem; --leading-body:1.625rem;
   --leading-panel:1.75rem; --leading-title:2.5rem; --leading-display:3.875rem;
-  --font-ui:'Inter Variable', Inter, system-ui, sans-serif;
+  --font-ui:var(--place-type-ui, 'Inter Variable', Inter, system-ui, sans-serif);
   --font-code:'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, monospace;
 }
-:root:not([data-theme=dark]) { --accent-text:#08786E; }
+:root:not([data-theme=dark]) { --accent-text:#D4193C; }
 :root[data-theme=dark] {
   color-scheme:dark;
   --bg:#000000; --surface:#000000; --subtle:#121212;

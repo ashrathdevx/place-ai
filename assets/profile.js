@@ -311,7 +311,7 @@ export async function attachLiveEvidence(main,state,ui,{preview=false}={}) {
     }
   };
   if (!preview) evidenceRequest('connections').then(data => { settings = data; render(); }).catch(() => {
-    if (!status.textContent) status.textContent = 'Live imports require the running Place AI server.';
+    if (!status.textContent) status.textContent = 'Live imports require the running Node server.';
   });
   watchArenaProgress(data => {
     const previous = arena;

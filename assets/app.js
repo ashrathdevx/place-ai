@@ -1,10 +1,9 @@
-import './glass-home.js';
 import { attachMascot, renderMascot } from './mascot.js';
 import { attachProfileMenu } from './profile-menu.js';
-import { attachGlassNavigation, placeNavigation as navigation } from './glass-navigation.js';
+import { renderGlowLinks } from './glass-navigation.js';
 import { renderPlacement } from './placement.js';
 import * as themeController from './theme.js';
-import { renderDsaNotes } from './dsa-notes.js';
+import { lessons, renderDsaNotes } from './dsa-notes.js';
 import { openProfileSettings } from './profile-settings.js';
 import { branches, starterListings, platforms } from './data.js';
 
@@ -44,17 +43,21 @@ const localStatus = (message, stored) => stored ? message : `${message} Browser 
 const main = document.querySelector('main');
 const dialog = document.querySelector('#dialog');
 const route = location.pathname.replace(/\/$/, '') || '/';
-const brand = `<a class="brand" href="/landing" aria-label="Place AI landing page"><img src="/assets/place-ai-logo.png" alt="" width="33" height="33"> Place<span>AI</span></a>`;
-const homeBrand = `<a class="brand" href="/home" aria-label="Place AI home"><img src="/assets/place-ai-logo.png" alt="" width="33" height="33"> Place<span>AI</span></a>`;
-const headerBrand = `<div class="header-brand-group">${homeBrand}<place-glass-home${route === '/' ? ' hidden' : ''}></place-glass-home></div>`;
-const nav = navigation.map(([link,label]) => `<a href="${link}" ${route === link || (route.startsWith(link + '/') && !navigation.some(([candidate]) => candidate !== link && (route === candidate || route.startsWith(candidate + '/')))) ? 'aria-current="page"' : ''}>${label}</a>`).join('');
+const brand = `<a class="brand" href="/landing" aria-label="Place AI landing page"><span class="node-brand-lockup" aria-hidden="true"><svg class="node-brand-mark" viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M4 4l10 10L4 24" stroke="currentColor" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 22.5h14" stroke="#FF6B7A" stroke-width="4.6" stroke-linecap="round"/></svg><span class="node-brand-name"><span class="node-brand-place">Place</span> AI</span></span></a>`;
+const homeBrand = `<a class="brand" href="/home" aria-label="Place AI home"><span class="node-brand-lockup" aria-hidden="true"><svg class="node-brand-mark" viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M4 4l10 10L4 24" stroke="currentColor" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 22.5h14" stroke="#FF6B7A" stroke-width="4.6" stroke-linecap="round"/></svg><span class="node-brand-name"><span class="node-brand-place">Place</span> AI</span></span></a>`;
+const headerBrand = `<div class="header-brand-group">${homeBrand}</div>`;
+const activeNav = route.startsWith('/arena') ? '/arena/solve' : '/' + route.split('/')[1];
+const nav = renderGlowLinks(activeNav);
 const header = document.querySelector('#header');
-header.innerHTML = `<div class="wrap header-inner">${headerBrand}<nav id="nav" class="tubelight-nav" aria-label="Main navigation">${nav}</nav>
+header.classList.toggle('header--bare', ['/home', '/visualize', '/learn'].includes(route));
+header.innerHTML = route === '/login'
+  ? `<div class="wrap header-inner node-login-header-inner">${homeBrand}<div class="header-actions"><div data-sky-theme></div></div></div>`
+  : `<div class="wrap header-inner">${headerBrand}<nav id="nav" class="glow-menu" aria-label="Main navigation">${nav}</nav>
   <div class="header-actions">
   <button id="menu" class="button small secondary" type="button" aria-expanded="false" aria-controls="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5 8h14M5 16h14"/></svg><span>Menu</span></button>
   <div data-sky-theme></div><div data-profile-menu></div></div></div>`;
-attachProfileMenu(header.querySelector('[data-profile-menu]'));
-attachGlassNavigation(header.querySelector('#nav'));
+const profileMenu = header.querySelector('[data-profile-menu]');
+if (profileMenu) attachProfileMenu(profileMenu);
 void import('/vendor/sky-toggle.js')
   .then(({ mountSkyToggle }) => mountSkyToggle(header.querySelector('[data-sky-theme]'), themeController))
   .catch(error => console.error('Could not load the theme switch', error));
@@ -63,9 +66,9 @@ const setMenuOpen = open => {
   menuButton.setAttribute('aria-expanded',String(open));
   header.querySelector('#nav').classList.toggle('open',open);
 };
-menuButton.onclick = () => setMenuOpen(menuButton.getAttribute('aria-expanded') !== 'true');
+if (menuButton) menuButton.onclick = () => setMenuOpen(menuButton.getAttribute('aria-expanded') !== 'true');
 header.addEventListener('keydown',event => {
-  if (event.key !== 'Escape' || menuButton.getAttribute('aria-expanded') !== 'true') return;
+  if (!menuButton || event.key !== 'Escape' || menuButton.getAttribute('aria-expanded') !== 'true') return;
   setMenuOpen(false);
   menuButton.focus();
 });
@@ -81,6 +84,57 @@ function landing() {
     action('/visualize','Open Visualizer')+action('/learn','Read DSA notes','secondary')+action('/arena/solve','Practice DSA','secondary')+
     '</div></div>'+renderMascot()+'</div></section></div>';
   attachMascot(main);
+}
+
+
+
+function login() {
+  const style = document.createElement('link');
+  style.rel = 'stylesheet';
+  style.href = '/assets/node-login.css';
+  document.head.append(style);
+  main.innerHTML = '<section class="node-login" aria-labelledby="node-login-title">'+
+    '<svg class="node-login-filter" width="0" height="0" aria-hidden="true" focusable="false"><defs><filter id="node-login-goo" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur in="SourceGraphic" stdDeviation="12" result="blur"/><feColorMatrix in="blur" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 19 -8"/><feComposite in="SourceGraphic" operator="atop"/></filter></defs></svg>'+
+    '<div class="node-login-motion" aria-hidden="true"><div class="node-login-liquid"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>'+
+    '<div class="node-login-auth-host"><p role="status">Loading sign-in preview…</p></div></section>';
+  const host = main.querySelector('.node-login-auth-host');
+  void import('/vendor/auth-switch.js').then(({mountAuthSwitch})=>mountAuthSwitch(host)).catch(error=>{
+    console.error(error);
+    host.innerHTML = '<div class="node-login-inner"><h1 id="node-login-title">Sign in</h1><p>Account sign-in is unavailable.</p><a class="button" href="/home">Continue as guest</a></div>';
+  });
+  const section = main.querySelector('.node-login');
+  const pointer = matchMedia('(pointer:fine) and (prefers-reduced-motion:no-preference)');
+  section.addEventListener('pointermove', event => {
+    if (!pointer.matches) return;
+    const box = section.getBoundingClientRect();
+    section.style.setProperty('--login-x',((event.clientX-box.left)/box.width-.5)*34+'px');
+    section.style.setProperty('--login-y',((event.clientY-box.top)/box.height-.5)*34+'px');
+  }, {passive:true});
+  section.addEventListener('pointerleave', () => {
+    section.style.removeProperty('--login-x'); section.style.removeProperty('--login-y');
+  });
+}
+
+function home() {
+  const style = document.createElement('link');
+  style.rel = 'stylesheet';
+  style.href = '/assets/node-home.css';
+  document.head.append(style);
+  main.innerHTML = '<section class="wrap page node-home" aria-labelledby="node-home-title">' +
+    '<div class="node-home-daily"><h1 id="node-home-title">Today in Place AI</h1></div>' +
+    '<div class="node-home-streak"><p role="status">Loading your practice streak.</p></div>' +
+    '<div class="node-home-links"><a href="/login">Sign in</a><a href="/landing">Back to landing page '+icon('up')+'</a></div></section>';
+  const daily = main.querySelector('.node-home-daily');
+  void import('/assets/home-daily.js').then(({mountDailyWorkspace}) => {
+    if (daily.isConnected) mountDailyWorkspace(daily);
+  }).catch(() => {});
+  const host = main.querySelector('.node-home-streak');
+  void import('/vendor/home-streak.js').then(({mountHomeStreak}) => {
+    if (host.isConnected) mountHomeStreak(host);
+  }).catch(() => {
+    const status = host.querySelector('[role="status"]');
+    if (status) status.textContent = 'Practice streak is unavailable right now.';
+  });
 }
 
 function visualize() {
@@ -183,6 +237,8 @@ function validatedUrl(value, platform) {
 const profileUI = { action, avatar, dialog, html, showDialog, stat, validatedUrl };
 
 const pages = {
+  '/home': ['Home', home],
+  '/login': ['Sign in', login],
   '/landing': ['Learn, Visualize & Practise', landing],
   '/visualize': ['Algorithm Visualizer', visualize],
   '/learn': ['Data Structures and Algorithms', () => renderDsaNotes(main,html)],

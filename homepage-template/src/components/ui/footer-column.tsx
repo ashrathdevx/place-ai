@@ -10,8 +10,8 @@ const team = [
 
 const groups = [
   { title: "Explore", links: [["Home", "/home"], ["Algorithm Visualizer", "/visualize"], ["Learn DSA", "/learn"]] },
-  { title: "Practice", links: [["DSA Problem Library", "/arena/solve"], ["Compiler", "/arena/problems/array-sum?view=laptop"]] },
-  { title: "Settings", links: [["Profile Settings", "/profile/edit"]] },
+  { title: "Practice", links: [["DSA Problem Library", "/arena/solve"]] },
+  { title: "Settings", links: [["Sign in", "/login"], ["Profile Settings", "/profile/edit"]] },
   { title: "Project", links: [["About Place AI", "/landing"], ["GitHub Repository", repo], ["Report an Issue", repo + "/issues"]] },
 ] as const
 
@@ -21,9 +21,8 @@ export function FooterColumn() {
       <div className="place-column-inner">
         <div className="place-column-grid">
           <div className="place-column-brand">
-            <a className="place-column-wordmark" href="/home" aria-label="Place AI homepage">
-              <img src="/assets/place-ai-logo.png" alt="" width={36} height={36} loading="lazy" />
-              <span>Place AI</span>
+            <a className="place-column-wordmark" href="/" aria-label="Place AI landing page">
+              <span className="node-brand-lockup" aria-hidden="true"><svg className="node-brand-mark" viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M4 4l10 10L4 24" stroke="currentColor" strokeWidth="4.6" strokeLinecap="round" strokeLinejoin="round"/><path d="M21 22.5h14" stroke="#FF6B7A" strokeWidth="4.6" strokeLinecap="round"/></svg><span className="node-brand-name"><span className="node-brand-place">Place</span> AI</span></span>
             </a>
             <p>See how algorithms work. Practice solving problems. Build confidence one challenge at a time.</p>
             <div className="place-column-icons">

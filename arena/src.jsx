@@ -1,8 +1,9 @@
-import '../assets/glass-home.js';
+import { PracticeActivity } from './practice-activity.jsx';
 import { CompilerResult, LaptopCompiler } from './laptop.jsx';
 import { ProfileDropdown, readCompilerPreference } from '../components/ui/profile-dropdown.tsx';
-import { BookOpen, Swords, Terminal, Workflow } from 'lucide-react';
-import { NavBar } from '../components/ui/tubelight-navbar.tsx';
+import { GlowMenu } from '../components/ui/glow-menu.tsx';
+import { SvgTextDraw } from '../components/ui/text-svg-text-draw.tsx';
+import { RevealText } from '../components/ui/reveal-text.tsx';
 import { useEffect,useLayoutEffect,useRef,useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { AnimatePresence,MotionConfig,motion } from 'framer-motion';
@@ -63,23 +64,15 @@ function useRunnerHealth() {
   return health;
 }
 
-const brand = <a href="/home" className="brand" aria-label="Place AI home"><img src="/assets/place-ai-logo.png" alt="" width="31" height="31"/> Place<span>AI</span></a>;
+const brand = <a href="/home" className="brand" aria-label="Place AI home"><span className="node-brand-lockup" aria-hidden="true"><svg className="node-brand-mark" viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M4 4l10 10L4 24" stroke="currentColor" strokeWidth="4.6" strokeLinecap="round" strokeLinejoin="round"/><path d="M21 22.5h14" stroke="#FF6B7A" strokeWidth="4.6" strokeLinecap="round"/></svg><span className="node-brand-name"><span className="node-brand-place">Place</span> AI</span></span></a>;
 
-const arenaNavItems = [
-  { name: 'Visualize', url: '/visualize', icon: Workflow },
-  { name: 'Learn', url: '/learn', icon: BookOpen },
-  { name: 'Practice', url: '/arena/solve', icon: Swords },
-  { name: 'Compiler', url: '/arena/problems/array-sum?view=laptop', icon: Terminal },
-];
-
-function Header({ compact = false, compiler = false }) {
+function Header({ compiler = false }) {
   const [menu,setMenu] = useState(false);
-  const activeNav = compact && laptopView ? '/arena/problems/array-sum?view=laptop' : '/arena/solve';
   return <header className={compiler ? "arena-header compiler-workspace-header" : "arena-header"} onKeyDown={event => {
     if (event.key === 'Escape' && menu) { setMenu(false); document.querySelector('.arena-menu-button')?.focus(); }
   }}><div className="arena-nav">
-    <div className="header-brand-group">{brand}<place-glass-home /></div>
-    <NavBar id="arena-navigation" items={arenaNavItems} activeUrl={activeNav}
+    <div className="header-brand-group">{brand}</div>
+    <GlowMenu id="arena-navigation" activeUrl="/arena/solve"
       className={menu ? 'arena-nav-links is-open' : 'arena-nav-links'} />
     <div className="arena-header-actions">
       <button type="button" className="button secondary small arena-menu-button" aria-controls="arena-navigation" aria-expanded={menu} onClick={() => setMenu(!menu)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><path d="M5 8h14M5 16h14"/></svg><span>Menu</span></button>
@@ -108,6 +101,7 @@ function useResource(url, { live = false, revision = 0, enabled = true } = {}) {
   useEffect(() => {
     if (!enabled) return;
     const abort = new AbortController();
+    const finishInitial = window.placePageLoaderHold?.();
     let fetching = false;
     async function refresh() {
       if (fetching || abort.signal.aborted) return;
@@ -120,6 +114,7 @@ function useResource(url, { live = false, revision = 0, enabled = true } = {}) {
         if (!abort.signal.aborted) setError(error);
       } finally {
         fetching = false;
+        finishInitial?.();
       }
     }
     function visible() {
@@ -136,6 +131,7 @@ function useResource(url, { live = false, revision = 0, enabled = true } = {}) {
     }
     return () => {
       abort.abort();
+      finishInitial?.();
       clearInterval(timer);
       document.removeEventListener('visibilitychange',visible);
       window.removeEventListener('storage',changed);
@@ -189,7 +185,7 @@ function ProblemBrowser({ problems, decoding }) {
     return () => window.removeEventListener('popstate',restore);
   },[]);
   return <div className="arena-library">
-    <div className="arena-section-head"><h2>{decoding ? 'All Decode challenges' : 'Practice problems'}</h2><span role="status">{shown.length} of {problems.length}</span></div>
+    <div className="arena-section-head"><h2 className={decoding ? undefined : "arena-practice-problems-title"}>{decoding ? 'All Decode challenges' : 'Practice problems'}</h2><span role="status">{shown.length} of {problems.length}</span></div>
     {decoding && <div className="arena-modes" role="group" aria-label="Challenge views">{[
       ['all','All'],['draft','Continue draft'],['saved','Saved'],['review','Needs review'],
     ].map(([id,label]) => <button key={id} type="button" aria-pressed={view === id} className="solver-tab" onClick={() => update('view',id === 'all' ? '' : id)}>{label}</button>)}</div>}
@@ -215,7 +211,7 @@ function contestPhase(item) {
 }
 
 function ArenaModes({ mode }) {
-  return <nav aria-label="Arena sections" className="arena-modes">
+  return <nav aria-label="Arena sections" className="arena-modes arena-section-tabs">
     {[['solve','Solve','/arena/solve'],['contests','Contests','/arena/contests']].map(([id,label,url]) =>
       <a key={id} className="solver-tab" href={url} aria-current={mode === id ? 'page' : undefined}>{label}</a>)}
   </nav>;
@@ -235,12 +231,11 @@ function ContestLibrary() {
 function ArenaHome() {
   const problems = useResource('/api/problems',{live:true});
   const items = problems.data?.filter(item => item.kind !== 'decode');
+  const activity = useResource('/api/practice/activity?timezone='+encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone),{live:true,enabled:Boolean(problems.data || problems.error)});
   return <><Header/><main className="wrap arena-page">
-    <div className="arena-intro">
-      <div><h1>DSA Practice</h1><p>Apply the algorithms you’ve learned to problems in arrays, searching, stacks, graphs and more.</p></div>
-      <a className="button secondary small" href="/visualize">Open Visualizer</a>
-    </div>
-    <ArenaModes mode="solve"/>
+    <div className="arena-intro arena-practice-intro"><p className="arena-practice-description"><RevealText ready={window.placePageLoaderReady}>Apply the algorithms you’ve learned to problems in arrays, searching, stacks, graphs and more.</RevealText></p></div>
+    <PracticeActivity data={activity.data} error={activity.error}/>
+    <div className="arena-practice-heading"><h1><SvgTextDraw ready={window.placePageLoaderReady}>DSA Practice</SvgTextDraw></h1><ArenaModes mode="solve"/></div>
     <section className="arena-card" id="problems" aria-label="DSA problem library">
       {items ? <ProblemBrowser problems={items} decoding={false}/> : problems.error ? <p role="alert">{problems.error.message}</p> : <LoadingState label="Loading problems…"/>}
     </section>
@@ -380,13 +375,14 @@ function Problem({ slug }) {
   const [acceptedSource,setAcceptedSource] = useState(null);
   const [tab,setTab] = useState(editorialRoute ? 'Editorial' : 'Description');
   const [mobile,setMobile] = useState(laptopView ? 'code' : 'problem');
-  const [glass,setGlass] = useState(laptopView);
+  const [glass,setGlass] = useState(laptopView || (!contest && !decoding));
+  const compilerWorkspace = laptopView || glass || (!contest && !decoding);
   useLayoutEffect(() => {
-    if (glass) document.documentElement.setAttribute('data-compiler-palette','');
+    if (compilerWorkspace) document.documentElement.setAttribute('data-compiler-palette','');
     else document.documentElement.removeAttribute('data-compiler-palette');
     window.dispatchEvent(new Event('place-theme'));
     return () => document.documentElement.removeAttribute('data-compiler-palette');
-  },[glass]);
+  },[compilerWorkspace]);
   const [timings,setTimings] = useState([]);
   const [codeSize,setCodeSize] = useState(() => {
     try { return [12,14,16,18,20].includes(Number(localStorage.getItem('place-ai:code-size'))) ? Number(localStorage.getItem('place-ai:code-size')) : 14; } catch { return 14; }
@@ -420,9 +416,8 @@ function Problem({ slug }) {
   const [session,setSession] = useState(false);
   const [customWidth,setWidth] = useState(null);
   const [customHeight,setHeight] = useState(null);
-  const compilerSplit = laptopView || glass;
-  const width = [customWidth ?? (compilerSplit ? 39 : 44),setWidth];
-  const height = [customHeight ?? (compilerSplit ? 50 : 69),setHeight];
+  const width = [customWidth ?? (compilerWorkspace ? 39 : 44),setWidth];
+  const height = [customHeight ?? (compilerWorkspace ? 50 : 69),setHeight];
   const workspace = useRef(null);
   const right = useRef(null);
   const stream = useRef(null);
@@ -556,12 +551,11 @@ function Problem({ slug }) {
       diagnostic={diagnostic} jump={diagnosticJump}
       onChange={value => { setDraftStatus('Saving draft…'); setDrafts(current => ({...current,[language]:value})); }}/>
   </>;
-  const compilerWorkspace = laptopView || glass;
   const inputTabs = <div className="arena-modes" role="group" aria-label="Run input">
           {data?.samples?.length > 0 && <button type="button" className="solver-tab" aria-pressed={inputMode === 'sample'} onClick={() => changeInputMode('sample')}>Sample</button>}
           <button type="button" className="solver-tab" aria-pressed={inputMode === 'custom'} onClick={() => changeInputMode('custom')}>Custom input</button>
   </div>;
-  return <><Header compact compiler={compilerWorkspace}/><main className="solve" ref={workspace} data-panel={mobile} data-workspace={compilerWorkspace ? "compiler" : undefined}
+  return <><Header compiler={compilerWorkspace}/><main className="solve" ref={workspace} data-panel={mobile} data-workspace={compilerWorkspace ? "compiler" : undefined}
     style={{'--left':width[0]+'%','--code-size':codeSize+'px','--code-leading':Math.round(codeSize*22/14)+'px'}}>
     <div className="workspace-bar">
       <a className="workspace-back" href={backLink}>← {decoding ? 'Challenges' : 'Solve'}</a>
@@ -576,7 +570,7 @@ function Problem({ slug }) {
             : 'Docker runner offline'}
         </span>
         <button className="button secondary small" disabled={!ready} onClick={() => execute(true)}>{running === 'run' ? 'Running…' : 'Run in Docker'}</button>
-        {online&&<button className="button small" disabled={!ready} onClick={() => execute(false)}>{running === 'submit' ? 'Submitting…' : decoding ? 'Submit Fix' : 'Submit for grading'}</button>}
+        {online&&<button className="button small compiler-submit" disabled={!ready} onClick={() => execute(false)}>{running === 'submit' ? 'Submitting…' : decoding ? 'Submit Fix' : 'Submit for grading'}</button>}
       </div>
     </div>
     <section className="statement pane" aria-label="Problem statement">

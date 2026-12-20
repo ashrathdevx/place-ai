@@ -16,17 +16,28 @@ const noOldLinks = async () => {
 try {
   await go('/');
   await h1(/Where curiosity becomes logic/).waitFor();
-  assert.equal(await page.locator('#gf-place-links a').first().innerText(),'Visualize');
+  assert.equal(await page.locator('#gf-place-links a .glow-menu__face--front').first().innerText(),'Visualize');
   await noOldLinks();
   await page.getByRole('button',{name:'Profile options'}).click();
   await page.getByRole('link',{name:'My profile'}).waitFor();
   assert.equal(await page.getByText('My evidence',{exact:true}).count(),0);
   await go('/landing'); await h1('See how algorithms work.').waitFor(); await noOldLinks();
   await go('/learn'); await h1('Data Structures and Algorithms').waitFor(); await noOldLinks();
-  const topics = await page.locator('.dsa-note-library a').evaluateAll(links => links.map(a => a.getAttribute('href')));
-  assert.equal(topics.length,16);
+  const topics = [];
+  const cards = page.getByRole('region',{name:'DSA topic cards'});
+  const dot = cards.getByRole('button',{name:/^Show /});
+  await dot.first().waitFor();
+  assert.equal(await dot.count(),5);
+  for (const button of await dot.all()) {
+    const name = (await button.getAttribute('aria-label')).slice(5);
+    await button.click();
+    await cards.getByRole('heading',{name,exact:true}).waitFor();
+    topics.push(...await cards.getByRole('link').evaluateAll(links => links.map(a => a.getAttribute('href'))));
+  }
+  assert.equal(new Set(topics).size,16);
   await page.getByRole('searchbox',{name:'Search topics'}).fill('graphs');
-  assert.ok((await page.locator('.dsa-note-library a').count()) < topics.length);
+  await cards.getByRole('heading',{name:'Trees, graphs & counting',exact:true}).waitFor();
+  assert.ok((await cards.getByRole('link').count()) < topics.length);
   for (const path of topics) {
     await go(path);
     await page.locator('.dsa-notebook h1').waitFor();

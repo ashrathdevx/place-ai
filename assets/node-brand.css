@@ -1,0 +1,11 @@
+/* Shared Place AI wordmark. Colors, glyph sizing and typography match the Visualizer. */
+body .node-brand-lockup{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;color:#D4193C;line-height:1;flex:none}
+:root[data-theme="dark"] body .node-brand-lockup{color:#EDF4F2}
+body .node-brand-lockup .node-brand-mark{display:block;width:40px;height:28px;flex:none}
+body .node-brand-lockup .node-brand-name{font-family:system-ui,sans-serif;font-size:25px;font-weight:850;letter-spacing:-.075em;color:inherit}
+@media(max-width:580px){body .node-brand-lockup .node-brand-mark{width:30px;height:21px}body .node-brand-lockup .node-brand-name{font-size:19px}}
+body .node-brand-lockup,body .node-brand-lockup .node-brand-name{margin:0}
+
+body .node-brand-lockup .node-brand-place{margin:0;color:inherit}
+:root:not([data-theme="dark"]) body .node-brand-lockup .node-brand-place{color:#000}
+:root:not([data-theme="dark"]) body .node-brand-lockup .node-brand-mark>path:first-child{stroke:#000}

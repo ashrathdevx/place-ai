@@ -109,8 +109,9 @@ export function renderDsaNotes(main,escape) {
   const chosen = lessons.find(item => item[0] === slug);
   const link = item => '/learn?topic=' + item[0];
   const groups = [...new Set(lessons.map(item => item[1]))];
+  const matches = (query = '') => lessons.filter(item => item.slice(1,4).join(' ').toLowerCase().includes(query.trim().toLowerCase()));
   const display = (query = '') => {
-    const match = lessons.filter(item => item.slice(1,4).join(' ').toLowerCase().includes(query.trim().toLowerCase()));
+    const match = matches(query);
     return groups.map(group => {
       const items = match.filter(item => item[1] === group);
       return items.length ? '<section class="dsa-note-group"><h2>' + escape(group) + '</h2><ul>' + items.map(item =>
@@ -118,17 +119,100 @@ export function renderDsaNotes(main,escape) {
     }).join('') || '<p role="status">No topics match your search.</p>';
   };
   if (!chosen) {
-    main.innerHTML = '<div class="wrap page dsa-notes"><p class="eyebrow">Learn</p><h1>Data Structures and Algorithms</h1><p class="lede">Short theory, worked examples and self-checks from your DSA notes.</p><label class="dsa-notes-search">Search topics<input type="search" placeholder="Try arrays or graphs"></label><div class="dsa-note-library">' + display() + '</div></div>';
+    main.innerHTML = '<div class="wrap page dsa-notes"><div class="vw-page dsa-notes-catalog-header" data-library="true"><header class="vw-head"><div class="vw-word"><p>LEARN</p><h1 id="learn-catalog-title">Data Structures and Algorithms</h1></div><div class="vw-search"><label for="learn-find">Search topics</label><input id="learn-find" type="search" placeholder="Try arrays or graphs" autocomplete="off"><div class="vw-emb-search-host"></div></div></header></div><div data-learn-carousel></div><div class="dsa-note-library">' + display() + '</div></div>';
     const results = main.querySelector('.dsa-note-library');
-    main.querySelector('input').addEventListener('input', event => { results.innerHTML = display(event.target.value); });
+    const input = main.querySelector('#learn-find');
+    const header = main.querySelector('.dsa-notes-catalog-header');
+    const host = main.querySelector('[data-learn-carousel]');
+    const groupResults = () => {
+      const match = matches(input.value);
+      return groups.map((name, order) => ({name, order, links: match.filter(item => item[1] === name)
+        .map(item => ({title:item[2], href:link(item)}))})).filter(group => group.links.length);
+    };
+    let render;
+    const updateSearch = (value) => {
+      input.value = value;
+      if (render) render(groupResults());
+      else results.innerHTML = display(value);
+    };
+    input.addEventListener('input', () => updateSearch(input.value));
+    const holdHeader = window.placePageLoaderHold?.();
+    const style = document.createElement('link');
+    style.rel = 'stylesheet';
+    style.href = '/assets/visual-workspace.css';
+    const styled = new Promise(resolve => {
+      style.addEventListener('load', resolve, { once: true });
+      style.addEventListener('error', resolve, { once: true });
+    });
+    document.head.append(style);
+    void Promise.allSettled([
+      styled,
+      import('/vendor/animated-text.js').then(({mountAnimatedText}) => {
+        mountAnimatedText(header.querySelector('#learn-catalog-title'), window.placePageLoaderReady);
+      }),
+      import('/vendor/embossed-search.js').then(({mountVisualizerSearch}) => {
+        const search = mountVisualizerSearch(header.querySelector('.vw-emb-search-host'), {
+          id: 'learn-emb-find', label: 'Search topics', placeholder: 'Try arrays or graphs',
+          onQueryChange: updateSearch,
+          onArrowDown() {
+            (host.querySelector('.learn-carousel__lessons a') ?? results.querySelector('a'))?.focus();
+          },
+          onSearch(value) {
+            const first = matches(value)[0];
+            if (first) location.assign(link(first));
+          },
+        });
+        if (search) {
+          header.dataset.embSearch = 'true';
+          header.querySelector('label').htmlFor = 'learn-emb-find';
+        }
+      }),
+    ]).finally(() => holdHeader?.());
+    const ready = window.placePageLoaderHold?.();
+    void import('/vendor/card-carousel.js').then(({ mountLearnCarousel }) => {
+      render = mountLearnCarousel(host, groupResults(), () => { results.hidden = true; });
+    }).catch(error => console.error('Could not load topic cards', error)).finally(() => ready?.());
     return;
   }
   const [id, group, title, theory, example, question, answer, practice] = chosen;
+  try { localStorage.setItem('node:last-lesson', id); } catch {}
   const index = lessons.indexOf(chosen);
-  main.innerHTML = '<div class="wrap page dsa-notes"><a href="/learn">← All topics</a><article class="dsa-notebook"><header><p class="eyebrow">' + escape(group) + '</p><h1>' + escape(title) + '</h1></header>' +
+  const siblings = lessons.filter(item => item[1] === group);
+  const noteRows = siblings.map(item => {
+    const summary = item[3].split(/(?<=\.)\s/)[0];
+    const current = item === chosen ? ' aria-current="page"' : '';
+    return '<li><a href="' + link(item) + '"' + current + '><strong>' + escape(item[2]) + '</strong><span aria-hidden="true">' + escape(summary) + '</span></a></li>';
+  }).join('');
+  main.innerHTML = '<div class="wrap dsa-notes dsa-note-reader">' +
+    '<div class="dsa-note-toolbar"><a class="dsa-note-back" href="/learn"><span aria-hidden="true">&#8592;</span> All topics</a>' +
+    '<span class="dsa-note-folder">' + escape(group) + '</span>' +
+    '<button type="button" class="dsa-note-list-toggle" aria-controls="dsa-note-list" aria-expanded="false">Show notes</button></div>' +
+    '<div class="dsa-note-split"><aside class="dsa-note-sidebar" id="dsa-note-list" aria-labelledby="dsa-note-list-heading">' +
+    '<h2 id="dsa-note-list-heading">' + escape(group) + '</h2><p>' + siblings.length + ' notes</p>' +
+    '<nav aria-label="Notes in ' + escape(group) + '"><ul>' + noteRows + '</ul></nav></aside>' +
+    '<article class="dsa-notebook" aria-labelledby="dsa-note-title"><header><p class="eyebrow">Note ' +
+    String(siblings.indexOf(chosen) + 1).padStart(2, '0') + ' / ' + String(siblings.length).padStart(2, '0') +
+    '</p><h1 id="dsa-note-title">' + escape(title) + '</h1></header>' +
     definitions(id,theory,escape) + worked(id,example,escape) +
-    '<details><summary>Self-check: ' + escape(question) + '</summary><p>' + escape(answer) + '</p></details></article><nav class="actions" aria-label="Lesson navigation"><a class="button" href="/visualize?topic=' + visualizationFor[id] + '">Open Visualizer</a>' +
+    '<details><summary>Self-check: ' + escape(question) + '</summary><p>' + escape(answer) + '</p></details>' +
+    '<nav class="actions dsa-note-actions" aria-label="Lesson navigation"><a class="button" href="/visualize?topic=' + visualizationFor[id] + '">Open Visualizer</a>' +
     (practice ? '<a class="button secondary" href="' + practice + '">Try a practice problem</a>' : '') +
     (index > 0 ? '<a class="button secondary" href="' + link(lessons[index-1]) + '">Previous topic</a>' : '') +
-    (index < lessons.length-1 ? '<a class="button secondary" href="' + link(lessons[index+1]) + '">Next topic</a>' : '') + '</nav></div>';
+    (index < lessons.length-1 ? '<a class="button secondary" href="' + link(lessons[index+1]) + '">Next topic</a>' : '') +
+    '</nav></article></div></div>';
+
+  const reader = main.querySelector('.dsa-note-reader');
+  const toggle = reader.querySelector('.dsa-note-list-toggle');
+  function showList(open) {
+    reader.classList.toggle('is-note-list-open', open);
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.textContent = open ? 'Hide notes' : 'Show notes';
+  }
+  toggle.addEventListener('click', () => showList(toggle.getAttribute('aria-expanded') !== 'true'));
+  reader.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true' && toggle.getClientRects().length) {
+      showList(false);
+      toggle.focus();
+    }
+  });
 }

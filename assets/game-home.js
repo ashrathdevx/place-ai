@@ -72,7 +72,7 @@ export function renderGameHome(root) {
         <p class="gh-kicker">03 / NEXT AREA</p><h2 id="gh-checkpoints-title">Take it further.</h2>
         <div>
           <a class="gh-mint" href="/arena/solve"><span>01 / SOLVE</span><strong>Arena challenges</strong><small>Write code and get a judged verdict.</small><i aria-hidden="true">↗</i></a>
-          <a class="gh-sky" href="/arena/problems/decode-last-reading?view=laptop"><span>02 / RUN</span><strong>Compiler</strong><small>Test an idea with your own input.</small><i aria-hidden="true">↗</i></a>
+          <a class="gh-sky" href="/learn"><span>02 / LEARN</span><strong>DSA lessons</strong><small>Review the concepts before your next problem.</small><i aria-hidden="true">↗</i></a>
           <a class="gh-lilac" href="/profile"><span>03 / REVIEW</span><strong>Skill Passport</strong><small>Review the evidence from your practice.</small><i aria-hidden="true">↗</i></a>
         </div>
       </section>

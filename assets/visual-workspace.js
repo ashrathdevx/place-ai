@@ -134,20 +134,351 @@ const curves=[
 ];
 // Adapted from Shadcn Studio’s Bento Cards #10 (21st.dev): one source
 // branches into a staggered list. Lessons stay still and clickable after reveal.
-function subtopicCard(label,items,{open=false,current=null,group='',icons={},progress={}}={}){
+
+// Adapt the supplied Wheel Carousel to real lessons without any external photos.
+const wheelQuotes=Object.freeze({
+  "indexing": "The first slot starts at zero.",
+  "time-complexity": "Count the work, not the seconds.",
+  "space-complexity": "Make every extra slot earn its place.",
+  "constraints": "The limits tell you where to start.",
+  "memory": "Where a value lives shapes how long it lasts.",
+  "pointers": "An address is not the value it points to.",
+  "arrays": "Every element has an address. Start at zero.",
+  "array-insert": "Make room before you move in.",
+  "array-delete": "Close the gap, one shift at a time.",
+  "linear-search": "One look at a time is enough.",
+  "binary-search": "One good comparison cuts the search in half.",
+  "prefix-sum": "Remember the past to sum a range.",
+  "two-pointers": "Two ends can lead to one answer.",
+  "sliding-window": "Move the window, not all the work.",
+  "kadane": "Keep what helps. Start fresh when it hurts.",
+  "insertion": "Keep the prefix sorted, one value at a time.",
+  "bubble": "Small swaps can move the biggest values.",
+  "merge": "Sort the halves. Trust the merge.",
+  "heap-sort": "Pull the largest to its final place.",
+  "linked-list": "The next link is all you need.",
+  "list-reversal": "Save the next link before you turn back.",
+  "doubly-linked-list": "Every step can have a way back.",
+  "stack": "The last thing in is the first thing out.",
+  "queue": "First in line, first out.",
+  "circular-queue": "The end leads back to the beginning.",
+  "postfix": "The operator comes after its operands.",
+  "matrix-traversal": "A row and a column tell you where you are.",
+  "hourglass": "Seven cells, one sum. Then slide.",
+  "matrix-search": "One comparison can rule out a row or column.",
+  "inorder": "Left, root, right. Keep that order.",
+  "preorder": "Meet the root before its branches.",
+  "postorder": "Visit the branches before their root.",
+  "heap": "Let the smaller value rise.",
+  "bfs": "Explore the nearest layer first.",
+  "dfs": "Follow one path before taking another.",
+  "dijkstra": "Settle the closest reachable node first.",
+  "adjacency": "One cell can tell you who is connected.",
+  "hash": "If a slot is taken, try the next one.",
+  "combinations": "When order does not matter, count the group once."
+});
+
+function subtopicWheel(label,items){
+  const id='vw-wheel-'+items[0].id;
+  const choices=items.map((t,i)=>'<div role="option" id="'+id+'-'+i+'" data-wheel-option="'+i+'" data-lesson="'+esc(t.id)+'" aria-selected="'+(i===0)+'" aria-posinset="'+(i+1)+'" aria-setsize="'+items.length+'">'+esc(t.title)+'</div>').join('');
+  const fixedPair=label==='C++ foundations' && items.length===2;
+  const fixedFour=items.length===4 && ['Start here: DSA basics','Stacks & queues'].includes(label);
+  return '<div class="vw-topic-wheel'+(fixedPair?' vw-wheel-fixed-pair':fixedFour?' vw-wheel-fixed-four':'')+'" aria-label="'+esc(label+' subtopics')+'">'+
+    '<div class="vw-wheel-layout"><div class="vw-wheel-preview"><div class="vw-wheel-preview-body" role="group" aria-label="Lesson preview"><span class="vw-wheel-count"></span><strong></strong><small></small><p class="vw-wheel-description"></p></div><a class="vw-wheel-open" href="'+href(items[0].id)+'" data-topic="'+esc(items[0].id)+'">Open lesson <span aria-hidden="true">&rarr;</span></a><span class="vw-wheel-curtain" aria-hidden="true"><span class="vw-wheel-curtain-panel is-left" data-code="{ }&#10;[0]&#10;O(n)"></span><span class="vw-wheel-curtain-panel is-right" data-code="i++&#10;&lt; / &gt;&#10;return"></span><span class="vw-wheel-curtain-brand"><img src="/assets/node-icon.svg" alt="" width="30" height="30"><span>Node</span><span class="vw-wheel-curtain-divider">|</span><span>DSA</span></span><span class="vw-wheel-curtain-quote"></span></span></div>'+
+    '<div class="vw-wheel-stage" role="listbox" tabindex="0" aria-label="'+esc(label+' subtopics')+'" aria-activedescendant="'+id+'-0"><span class="vw-wheel-pip" aria-hidden="true"></span>'+choices+'</div></div>'+
+    '</div>';
+}
+
+function mountWheelRoots(stage,preview,options){
+  const layout=stage.parentElement, pip=stage.querySelector('.vw-wheel-pip');
+  const namespace='http://www.w3.org/2000/svg';
+  const svg=document.createElementNS(namespace,'svg');
+  svg.setAttribute('class','vw-wheel-roots');
+  svg.setAttribute('aria-hidden','true');
+  const createPath=kind=>{
+    const path=document.createElementNS(namespace,'path');
+    path.setAttribute('class',kind);
+    svg.append(path);
+    return path;
+  };
+  const trunk=createPath('vw-wheel-trunk');
+  const paths=options.map(()=>createPath('vw-wheel-branch'));
+  const fixedPair=layout.parentElement.classList.contains('vw-wheel-fixed-pair');
+  const fixedFour=layout.parentElement.classList.contains('vw-wheel-fixed-four');
+  const fourSlots=[2,1,-2,-1];
+  const tips=(fixedPair||fixedFour)?options.map(()=>{
+    const dot=document.createElementNS(namespace,'circle');
+    dot.setAttribute('class','vw-wheel-fixed-tip');
+    svg.append(dot);
+    return dot;
+  }):[];
+  layout.prepend(svg);
+  let frame=0, until=0;
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const n=options.length, half=Math.floor(n/2);
+
+  function draw(){
+    const selectedIndex=Number(stage.getAttribute('aria-activedescendant').split('-').pop());
+    const box=layout.getBoundingClientRect(), from=preview.getBoundingClientRect(), to=stage.getBoundingClientRect(), marker=pip.getBoundingClientRect();
+    const mobile=from.bottom<=to.top+1;
+    const centerY=marker.top+marker.height/2-box.top;
+    const markerX=marker.left+marker.width/2-box.left;
+    const fromX=mobile?to.left-box.left+10:from.right-box.left;
+    const fromY=mobile?from.bottom-box.top:centerY;
+    const hubX=mobile?fromX:fromX+(markerX-fromX)*.47;
+    trunk.setAttribute('d','M '+fromX+' '+fromY+' L '+hubX+' '+centerY);
+    const stageTop=to.top-box.top;
+    for(const [i,node] of options.entries()){
+      const path=paths[i];
+      if(node.hidden){path.setAttribute('opacity','0');continue;}
+      const style=getComputedStyle(node);
+      const matrix=new DOMMatrixReadOnly(style.transform==='none'?undefined:style.transform);
+      const y=stageTop+node.offsetTop+matrix.m42+node.offsetHeight/2;
+      const selected=i===selectedIndex;
+      const targetX=selected&&!fixedPair&&!fixedFour?markerX-3:Math.max(hubX+7,to.left-box.left+node.offsetLeft+matrix.m41-6);
+      if(fixedPair||fixedFour){
+        const dx=targetX-hubX, dy=y-centerY;
+        path.setAttribute('d',fixedPair?'M '+hubX+' '+centerY+' L '+targetX+' '+y:
+          'M '+hubX+' '+centerY+' C '+(hubX+dx*.39)+' '+(centerY+dy*.13)+' '+(targetX-dx*.24)+' '+y+' '+targetX+' '+y);
+        if(fixedFour)path.setAttribute('data-root-slot',String(fourSlots[i]));
+        path.classList.toggle('is-active',selected);
+        tips[i].setAttribute('cx',String(targetX));
+        tips[i].setAttribute('cy',String(y));
+        tips[i].setAttribute('r',selected?'3.7':'3');
+        tips[i].classList.toggle('is-active',selected);
+        continue;
+      }
+      const dx=targetX-hubX, dy=y-centerY;
+      const fade=Math.max(0,Math.min(1,(y-stageTop)/(to.height*.19),(stageTop+to.height-y)/(to.height*.19)));
+      const position=(i-selectedIndex+half+n)%n-half;
+      const slot=Math.max(-3,Math.min(3,position));
+      path.setAttribute('class','vw-wheel-branch'+(selected?' is-active':''));
+      path.setAttribute('data-root-slot',String(slot));
+      const origin='M '+hubX+' '+centerY;
+      path.setAttribute('d',selected?origin+' L '+targetX+' '+centerY:
+        origin+' C '+(hubX+dx*.39)+' '+(centerY+dy*.13)+' '+(targetX-dx*.24)+' '+y+' '+targetX+' '+y);
+      path.setAttribute('opacity',String(fade*(selected?.95:.58+.37*Number(style.opacity))));
+    }
+  }
+  function tick(now){
+    frame=0;
+    if(!layout.isConnected)return;
+    draw();
+    if(now<until)frame=requestAnimationFrame(tick);
+  }
+  function update(){
+    until=performance.now()+(reduced.matches?0:255);
+    if(!frame)frame=requestAnimationFrame(tick);
+  }
+  const observer=new ResizeObserver(update);
+  observer.observe(layout);observer.observe(preview);observer.observe(stage);
+  return {update};
+}
+function wireSubtopicWheels(catalog){
+  for(const wheel of catalog.querySelectorAll('.vw-topic-wheel')){
+    const stage=wheel.querySelector('.vw-wheel-stage'), options=[...stage.querySelectorAll('[data-wheel-option]')];
+    const preview=wheel.querySelector('.vw-wheel-preview'), link=preview.querySelector('a');
+    const body=preview.querySelector('.vw-wheel-preview-body');
+    const quote=preview.querySelector('.vw-wheel-curtain-quote');
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+    const fitPreview=()=>{
+      if(body.scrollHeight>body.clientHeight+1)body.tabIndex=0;
+      else body.removeAttribute('tabindex');
+    };
+    new ResizeObserver(fitPreview).observe(body);
+    const title=preview.querySelector('strong'), meta=preview.querySelector('small'), counter=preview.querySelector('.vw-wheel-count');
+    const n=options.length, wrap=x=>((x%n)+n)%n;
+    const fixedPair=wheel.classList.contains('vw-wheel-fixed-pair');
+    const fixedFour=wheel.classList.contains('vw-wheel-fixed-four');
+    const displayOrder=fixedFour?[2,3,1,0]:options.map((_,i)=>i);
+    const refreshRoots=mountWheelRoots(stage,preview,options);
+    let rotation=displayOrder.indexOf(0), shown=-1, gesture=null, ignoreClick=false, wheelDelta=0;
+    const paint=()=>{
+      const selected=displayOrder[wrap(Math.round(rotation))];
+      for(const [i,node] of options.entries()){
+        if(fixedFour){
+          const slot=[2,1,-2,-1][i];
+          const y=slot*Math.min(stage.clientHeight*.17,68), x=Math.abs(slot)===2?-22:0;
+          node.style.transform='translate('+x+'px,'+y+'px) translateY(-50%) rotate('+(slot*9)+'deg)';
+          node.style.opacity=i===selected?'1':Math.abs(slot)===2?'.63':'.8';
+          node.hidden=false;
+          node.setAttribute('aria-selected',String(i===selected));
+          continue;
+        }
+        if(fixedPair){
+          const side=i===0?1:-1;
+          const y=Math.min(stage.clientHeight*.19,70)*side;
+          node.style.transform='translateY('+y+'px) translateY(-50%) rotate('+(side*9)+'deg)';
+          node.style.opacity='1';
+          node.hidden=false;
+          node.setAttribute('aria-selected',String(i===selected));
+          continue;
+        }
+        const off=i===selected?0:wrap(i-rotation+n/2)-n/2, distance=Math.abs(off), angle=off*.30;
+        const radius=stage.clientWidth<420?167:236;
+        const x=(Math.cos(angle)-1)*radius*.72, y=Math.sin(angle)*radius;
+        node.style.transform='translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px) translateY(-50%) rotate('+(off*11).toFixed(1)+'deg) scale('+Math.max(.75,1-distance*.09)+')';
+        node.style.opacity=String(Math.max(0,1-distance*.25));
+        node.style.zIndex=String(10-Math.round(distance));
+        node.hidden=distance>3.2;
+        node.setAttribute('aria-selected',String(i===selected));
+      }
+      refreshRoots.update();
+      if(shown===selected)return;
+      shown=selected;
+      const t=lookup(options[selected].dataset.lesson);
+      stage.setAttribute('aria-activedescendant',options[selected].id);
+      counter.textContent='LESSON '+String(selected+1).padStart(2,'0')+' / '+String(n).padStart(2,'0');
+      title.textContent=t.title;
+      quote.textContent='\u201c'+(wheelQuotes[t.id]??'Trace one step at a time.')+'\u201d';
+      meta.textContent=t.difficulty+' / '+t.minutes+' min';
+      const note=preview.querySelector('.vw-wheel-description');if(note)note.textContent=t.idea;
+      link.href=href(t.id);link.dataset.topic=t.id;link.setAttribute('aria-label','Open '+t.title);
+      body.scrollTop=0;
+      fitPreview();
+      if(!reduced.matches){
+        preview.classList.remove('is-revealing');
+        void preview.offsetWidth;
+        preview.classList.add('is-revealing');
+      }
+    };
+    if(fixedPair||fixedFour)new ResizeObserver(paint).observe(stage);
+    const step=delta=>{rotation=wrap(Math.round(rotation)+delta);paint();};
+    stage.addEventListener('wheel',e=>{
+      if(e.ctrlKey||e.metaKey||!e.deltaY)return;
+      e.preventDefault();
+      wheelDelta+=e.deltaMode===0?e.deltaY:e.deltaY*16;
+      if(Math.abs(wheelDelta)>=32){step(Math.sign(wheelDelta));wheelDelta=0;}
+    },{passive:false});
+    stage.addEventListener('keydown',e=>{
+      if(['ArrowDown','ArrowRight','ArrowUp','ArrowLeft','Home','End','Enter',' '].includes(e.key)){
+        e.preventDefault();e.stopPropagation();
+        if(e.key==='Enter'||e.key===' '){link.click();return;}
+        if(e.key==='Home'||e.key==='End'){rotation=e.key==='Home'?0:n-1;paint();return;}
+        step(['ArrowDown','ArrowRight'].includes(e.key)?1:-1);
+      }
+    });
+    stage.addEventListener('pointerdown',e=>{
+      if(!e.isPrimary||e.button!==0)return;
+      ignoreClick=false;gesture={id:e.pointerId,y:e.clientY,start:rotation};
+    });
+    stage.addEventListener('pointermove',e=>{
+      if(!gesture||gesture.id!==e.pointerId)return;
+      const delta=gesture.y-e.clientY;
+      if(!ignoreClick&&Math.abs(delta)<6)return;
+      if(!ignoreClick){ignoreClick=true;stage.setPointerCapture(e.pointerId);}
+      rotation=wrap(gesture.start+delta/39);paint();
+    });
+    const end=e=>{
+      if(!gesture||gesture.id!==e.pointerId)return;
+      gesture=null;rotation=wrap(Math.round(rotation));paint();
+    };
+    for(const event of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(event,end);
+    stage.addEventListener('click',e=>{
+      if(ignoreClick){ignoreClick=false;return;}
+      const option=e.target.closest('[data-wheel-option]');
+      if(option){rotation=displayOrder.indexOf(Number(option.dataset.wheelOption));paint();}
+    });
+    paint();
+  }
+}
+
+function subtopicCard(label,items,{open=false,current=null,group='',icons={},progress={},flow=false,groupHref=''}={}){
+  const symbol=icons[label]??'⌘';
+  const strip=(offset)=>{
+    const count=6;
+    const tiles=Array.from({length:count},(_,i)=>items[(i+offset)%items.length]).map(t=>'<i data-flow-ink="'+(topics.indexOf(t)%6)+'">'+esc(t.title)+'</i>').join('');
+    return '<span class="vw-flow-lane"><span class="vw-flow-track"><span>'+tiles+'</span><span>'+tiles+'</span></span></span>';
+  };
+  const artwork=flow?'<span class="vw-flow-art" aria-hidden="true"><span class="vw-flow-perspective">'+strip(0)+strip(1)+strip(2)+'</span></span>':'';
+  const heading=artwork+'<span class="vw-subtopic-source" aria-hidden="true">'+esc(symbol)+'</span>'+
+    '<span class="vw-subtopic-heading"><strong>'+esc(label)+'</strong><small>'+items.length+' '+(items.length===1?'subtopic':'subtopics')+'</small></span><span class="vw-subtopic-chevron" aria-hidden="true"></span>';
+  if(flow)return '<article class="vw-library-card vw-subtopic-card"><a class="vw-topic-trigger" href="'+esc(groupHref)+'">'+heading+'</a></article>';
   const nodes=items.map((t,i)=>{
     const metadata=esc(t.difficulty)+' · '+t.minutes+' min'+(progress[t.id]?.done?' · Completed':'');
     return '<li style="--vw-branch-delay:'+Math.min(i*42,420)+'ms"><a href="'+href(t.id)+'" data-topic="'+esc(t.id)+'"'+
       (t===current?' aria-current="page"':'')+'><span class="vw-subtopic-node" aria-hidden="true"></span><span class="vw-subtopic-label"><strong>'+esc(t.title)+'</strong><small>'+metadata+'</small></span><span class="vw-subtopic-arrow" aria-hidden="true">→</span></a></li>';
   }).join('');
   return '<details class="vw-library-card vw-subtopic-card"'+(group?' name="'+esc(group)+'"':'')+(open?' open':'')+'>'+
-    '<summary><span class="vw-subtopic-source" aria-hidden="true">'+(icons[label]??'⌘')+'</span>'+
-    '<span class="vw-subtopic-heading"><strong>'+esc(label)+'</strong><small>'+items.length+' '+(items.length===1?'subtopic':'subtopics')+'</small></span><span class="vw-subtopic-chevron" aria-hidden="true"></span></summary>'+
-    '<ul class="vw-subtopic-branches" aria-label="'+esc(label+' subtopics')+'">'+nodes+'</ul></details>';
+    '<summary>'+heading+'</summary><ul class="vw-subtopic-branches" aria-label="'+esc(label+' subtopics')+'">'+nodes+'</ul></details>';
+}
+const catalogGroups=[
+  ['Start here: DSA basics',['basics'],'dsa-basics'],['C++ foundations',['foundations'],'cpp-foundations'],['Arrays & search',['arrays','matrix','sorting'],'arrays-search'],
+  ['Linked lists',['lists'],'linked-lists'],['Stacks & queues',['stacks'],'stacks-queues'],['Trees, graphs & counting',['trees','graphs','other'],'trees-graphs-counting'],
+];
+
+// Decorative topic illustrations, keyed to the catalog slugs.
+const catalogArtwork={
+  'dsa-basics':'<rect x="58" y="16" width="76" height="77" rx="10" class="paper"/><path d="M78 16v77M66 29h5m-5 17h5m-5 17h5m-5 17h5"/><path d="m89 39 4 4 7-8m-11 22 4 4 7-8m-11 22 4 4 7-8" class="signal"/><path d="M108 39h15m-15 18h15m-15 18h15"/><path d="M43 31v14m-7-7h14m96 37h9m-4.5-4.5v9" class="fine"/>',
+  'cpp-foundations':'<rect x="38" y="19" width="116" height="70" rx="10" class="paper"/><path d="M39 36h114"/><circle cx="49" cy="28" r="1.5" class="dot"/><circle cx="57" cy="28" r="1.5" class="dot"/><circle cx="65" cy="28" r="1.5" class="dot"/><path d="m70 53-10 10 10 10m52-20 10 10-10 10M104 48l-16 30" class="signal"/><path d="M23 62h6m-3-3v6m137 13h8m-4-4v8" class="fine"/>',
+  'arrays-search':'<rect x="26" y="43" width="28" height="27" rx="5" class="paper"/><rect x="62" y="43" width="28" height="27" rx="5" class="paper"/><rect x="98" y="43" width="28" height="27" rx="5" class="highlight"/><rect x="134" y="43" width="28" height="27" rx="5" class="paper"/><path d="M34 56h12m24 0h12m24 0h12m24 0h12M40 78v5m36-5v5m36-5v5m36-5v5" class="fine"/><circle cx="113" cy="48" r="22" class="signal"/><path d="m129 63 16 17" class="signal"/>',
+  'linked-lists':'<rect x="27" y="41" width="35" height="31" rx="7" class="paper"/><rect x="79" y="41" width="35" height="31" rx="7" class="highlight"/><rect x="131" y="41" width="35" height="31" rx="7" class="paper"/><path d="M63 56h14m-6-4 6 4-6 4m44-4h14m-6-4 6 4-6 4" class="signal"/><circle cx="45" cy="56" r="3" class="dot"/><circle cx="97" cy="56" r="3" class="dot"/><circle cx="149" cy="56" r="3" class="dot"/><path d="M35 32v-6h21m80 56h21v-6" class="fine"/>',
+  'stacks-queues':'<rect x="40" y="68" width="47" height="14" rx="4" class="paper"/><rect x="40" y="49" width="47" height="14" rx="4" class="paper"/><rect x="40" y="30" width="47" height="14" rx="4" class="highlight"/><path d="M32 48v-19m-5 6 5-6 5 6" class="signal"/><rect x="105" y="54" width="16" height="23" rx="4" class="paper"/><rect x="126" y="54" width="16" height="23" rx="4" class="paper"/><rect x="147" y="54" width="16" height="23" rx="4" class="highlight"/><path d="M106 42h55m-6-5 6 5-6 5" class="signal"/>',
+  'trees-graphs-counting':'<path d="M94 36 66 53m36-17 26 17m-70 11L37 79m28-13 12 13m53-13-17 13m23-15 20 15m-36 7h29" /><circle cx="98" cy="30" r="11" class="highlight"/><circle cx="62" cy="59" r="9" class="paper"/><circle cx="132" cy="59" r="9" class="paper"/><circle cx="32" cy="85" r="7" class="paper"/><circle cx="81" cy="85" r="7" class="paper"/><circle cx="108" cy="85" r="7" class="paper"/><circle cx="160" cy="85" r="7" class="paper"/><path d="M47 25h10m-5-5v10m94 4h8m-4-4v8" class="fine"/>',
+};
+const renderCatalogArtwork=slug=>'<svg class="vw-flip-card__art" viewBox="0 0 192 110" aria-hidden="true" focusable="false"><ellipse class="wash" cx="96" cy="57" rx="65" ry="42"/><g>'+catalogArtwork[slug]+'</g></svg>';
+
+const orderedCatalogItems=items=>{
+  const core=Object.values(lessonTopics).map(lookup).filter(t=>items.includes(t));
+  return [...new Set([...core,...items])];
+};
+function playTopicTransition(link){
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+  if(reduce.matches)return false;
+  if(document.querySelector('.vw-topic-transition'))return true;
+  const cover=document.createElement('dialog');
+  cover.className='vw-topic-transition';
+  cover.setAttribute('aria-labelledby','vw-loading-topic');
+  const name=link.dataset.topicLabel??link.querySelector('.vw-subtopic-heading strong')?.textContent??'subtopics';
+  cover.innerHTML='<div class="vw-liquid-wave" aria-hidden="true">'+
+    Array.from({length:7},()=>'<span class="vw-liquid-column"><i class="vw-liquid-drop"></i><i class="vw-liquid-bar"></i><i class="vw-liquid-bead"></i></span>').join('')+
+    '</div><p id="vw-loading-topic" role="status">Opening '+esc(name)+'</p>';
+  document.body.append(cover);
+  cover.showModal();
+  const columns=[...cover.querySelectorAll('.vw-liquid-column')];
+  const start=performance.now();
+  let frame=0, timer=0;
+  function cleanup(){
+    clearTimeout(timer);cancelAnimationFrame(frame);
+    window.removeEventListener('pagehide',cleanup);
+    cover.remove();
+  }
+  cover.addEventListener('cancel',e=>{e.preventDefault();cleanup();link.focus({preventScroll:true});},{once:true});
+  window.addEventListener('pagehide',cleanup,{once:true});
+  function animate(now){
+    const t=(now-start)/1000;
+    columns.forEach((column,i)=>{
+      const phase=i*.8;
+      const crest=Math.sin(t*1.45+phase);
+      const wave=crest+.15*Math.sin(t*5.8+phase)+.05*Math.sin(t*11.6+phase);
+      column.style.setProperty('--rise',String(.18+.82*Math.abs(wave)/1.2));
+      column.style.setProperty('--drop',String(Math.min(1,Math.max(0,(crest-.66)*3))));
+      column.style.setProperty('--ripple',String(.8+.19*Math.sin(t*3.5+phase)));
+    });
+    frame=requestAnimationFrame(animate);
+  }
+  frame=requestAnimationFrame(animate);
+  timer=setTimeout(()=>location.assign(link.href),2350);
+  return true;
+}
+
+function showTopicGroup(main,[label,sources]){
+  const entries=orderedCatalogItems(topics.filter(t=>sources.includes(t.group)));
+  document.body.classList.add('vw-group-route');
+  document.title=label+' | Place AI Visualizer';
+  main.innerHTML='<div class="page vw-page vw-group-page"><div class="vw-topic-warp" aria-hidden="true"></div>'+
+    '<a class="vw-group-back" href="/visualize"><span aria-hidden="true">&larr;</span> Go back</a>'+
+    '<div class="wrap vw-group-shell"><section aria-label="'+esc(label+' subtopics')+'">'+subtopicWheel(label,entries)+'</section></div></div>';
+  wireSubtopicWheels(main);
+  const warp=main.querySelector('.vw-topic-warp');
+  void import('/vendor/warp-background.js').then(({mountTopicWarp})=>mountTopicWarp(warp))
+    .catch(error=>console.warn('Could not load the topic backdrop',error));
 }
 export function mountVisualWorkspace(main) {
   document.body.classList.add('vw-route');
   const query=new URLSearchParams(location.search);
+  const group=!query.has('topic')&&catalogGroups.find(([, ,slug])=>slug===query.get('group'));
+  if(group){showTopicGroup(main,group);return;}
   const isCatalog=q=>!q.has('topic')&&!q.has('input')&&!['binary-replay','generate'].includes(q.get('mode'));
   let library=isCatalog(query), toolsOpen=false, playbackOpen=false, labView='trace', disposeCode=null, codeToken=0, codeCase=null;
   let language=read('lesson-language',null);
@@ -181,10 +512,11 @@ export function mountVisualWorkspace(main) {
   
   const mark=key=>{progress[topic.id]={...progress[topic.id], [key]:true};set('progress',progress);};
   if(!library)mark('seen');
-  main.innerHTML='<div class="page vw-page"><div class="wrap vw-shell"><header class="vw-head"><div class="vw-word"><p>PLACE AI <span> / </span> DSA WORKSPACE</p><h1 id="vw-catalog-title">Data Structures and Algorithms</h1><p class="vw-catalog-intro">Open a topic to see its lessons, then pick one to visualize.</p></div><div class="vw-search"><label for="vw-find">Search topics</label><input id="vw-find" type="search" placeholder="Search indexing, Big O, trees…" autocomplete="off" aria-controls="vw-results" aria-expanded="false"><div id="vw-results" class="vw-results" hidden></div></div></header><div class="vw-catalog" aria-label="DSA topic library"></div><div class="vw-toolbar"></div><nav class="vw-mobile" aria-label="Workspace panel">'+btn('Learning','panel-learn')+btn('Visualization','panel-visual')+'</nav><div class="vw-layout"><aside class="vw-learning" aria-label="Learning workspace"><nav class="vw-tabs" aria-label="Learning tabs"></nav><div class="vw-lesson"></div></aside><div class="vw-grip" role="separator" tabindex="0" aria-label="Resize learning panel" aria-orientation="vertical" aria-valuemin="32" aria-valuemax="62"></div><section class="vw-visual" aria-label="Interactive visual workspace"><nav class="vw-work-switch" aria-label="Topic workspace">'+btn('Visualize','view-trace')+btn('Code','view-code')+'<span>Explore the example, then test your understanding.</span></nav><div class="vw-trace-pane"><nav class="vw-modes" aria-label="Visualization modes"></nav><div class="vw-field controller"></div><div class="vw-controls"></div><div class="vw-stage"></div><div class="vw-status" role="status"></div></div><div class="vw-code-pane" hidden></div></section></div></div></div>';
+  main.innerHTML='<div class="page vw-page"><div class="wrap vw-shell"><header class="vw-head"><div class="vw-word"><p>PLACE AI <span> / </span> DSA WORKSPACE</p><h1 id="vw-catalog-title">Data Structures and Algorithms</h1></div><div class="vw-search"><label for="vw-find">Search topics</label><input id="vw-find" type="search" placeholder="Search indexing, Big O, trees…" autocomplete="off" aria-controls="vw-results" aria-expanded="false"><div class="vw-emb-search-host"></div><div id="vw-results" class="vw-results" hidden></div></div></header><div class="vw-catalog" aria-label="DSA topic library"></div><div class="vw-toolbar"></div><nav class="vw-mobile" aria-label="Workspace panel">'+btn('Learning','panel-learn')+btn('Visualization','panel-visual')+'</nav><div class="vw-layout"><aside class="vw-learning" aria-label="Learning workspace"><nav class="vw-tabs" aria-label="Learning tabs"></nav><div class="vw-lesson"></div></aside><div class="vw-grip" role="separator" tabindex="0" aria-label="Resize learning panel" aria-orientation="vertical" aria-valuemin="32" aria-valuemax="62"></div><section class="vw-visual" aria-label="Interactive visual workspace"><nav class="vw-work-switch" aria-label="Topic workspace">'+btn('Visualize','view-trace')+btn('Code','view-code')+'<span>Explore the example, then test your understanding.</span></nav><div class="vw-trace-pane"><nav class="vw-modes" aria-label="Visualization modes"></nav><div class="vw-field controller"></div><div class="vw-controls"></div><div class="vw-stage"></div><div class="vw-status" role="status"></div></div><div class="vw-code-pane" hidden></div></section></div></div></div>';
   const $=s=>main.querySelector(s);
   const layout=$('.vw-layout'), results=$('#vw-results'), search=$('#vw-find'), shell=$('.vw-shell');
   const page=$('.vw-page');
+  let catalogRendered=false;
   const applySplit=()=>{layout.style.setProperty('--split',split+'%');$('.vw-grip').setAttribute('aria-valuenow',split);};
   applySplit();
   const grip=$('.vw-grip');let dragging=false;
@@ -202,26 +534,31 @@ export function mountVisualWorkspace(main) {
   const status=msg=>$('.vw-status').textContent=msg;
   const haltOther=()=>{otherPlaying=false;clearTimeout(otherTimer);otherTimer=null;};
   const ready=()=>{halt();haltOther();step=0;otherStep=0;treePrompt=false;treeFeedback='';};
-  const catalogGroups=[
-    ['Start here: DSA basics',['basics']],    ['C++ foundations',['foundations']],['Arrays & search',['arrays','matrix','sorting']],
-    ['Linked lists',['lists']],['Stacks & queues',['stacks']],
-    ['Trees, graphs & counting',['trees','graphs','other']],
-  ];
-  const catalogIcons={
-    'Start here: DSA basics':'01','C++ foundations':'C++','Arrays & search':'[ ]',
-    'Linked lists':'→','Stacks & queues':'≡','Trees, graphs & counting':'⌘',
-  };
+  /* From Uiverse.io by gharsh11032000 - https://uiverse.io/gharsh11032000/selfish-owl-57
+     MIT License, Copyright (c) gharsh11032000 (Harsh Gupta) */
   function renderCatalog(){
-    const found=topicMatches(queryText);
-    const filtering=Boolean(queryText.trim());
-    $('.vw-catalog').innerHTML=catalogGroups.map(([name,sources])=>{
-      const items=found.filter(t=>sources.includes(t.group));
-      if(!items.length)return '';
-      const core=Object.values(lessonTopics).map(lookup).filter(t=>items.includes(t));
-      const ordered=[...new Set([...core,...items])];
-      return subtopicCard(name,ordered,{open:filtering,group:filtering?'':'vw-catalog-topic',icons:catalogIcons});
-    }).join('')||'<p role="status">No topics match your search. Try arrays, linked lists, or BFS.</p>';
+    if(catalogRendered)return;
+    catalogRendered=true;
+    const descriptions={
+      'dsa-basics':'Build a foundation in indexing, constraints, and complexity.',
+      'cpp-foundations':'Explore how C++ handles memory, lifetimes, pointers, and structures.',
+      'arrays-search':'Work through arrays, matrices, searching, and sorting.',
+      'linked-lists':'Follow links, reverse lists, and find where they intersect.',
+      'stacks-queues':'See how stacks, queues, and expression evaluation work.',
+      'trees-graphs-counting':'Explore traversals, networks, and counting patterns.',
+    };
+    $('.vw-catalog').innerHTML='<ul class="vw-flip-grid">'+catalogGroups.map(([label,sources,slug])=>{
+      const title=label==='Start here: DSA basics'?'DSA basics':label;
+      const count=topics.filter(t=>sources.includes(t.group)).length;
+      const href='/visualize?group='+encodeURIComponent(slug);
+      const details=count+(count===1?' subtopic':' subtopics');
+      return '<li><a class="vw-flip-card vw-topic-trigger" href="'+esc(href)+'" data-topic-label="'+esc(title)+'" aria-label="'+esc(title+', '+details+', open subtopics')+'">'+
+        '<span class="vw-flip-card__face" aria-hidden="true">'+renderCatalogArtwork(slug)+'<span>'+esc(title)+'</span></span>'+
+        '<div class="vw-flip-card__content"><h2>'+esc(title)+'</h2><p>'+esc(descriptions[slug])+'</p>'+
+        '<div class="vw-flip-card__footer"><span>'+esc(details)+'</span><strong>Open subtopics <span aria-hidden="true">↗</span></strong></div></div></a></li>';
+    }).join('')+'</ul>';
   }
+
   function catalog(push=false){
     ready();clearCode();labView='trace';library=true;focus=false;topic=defaultTopic;queryText='';search.value='';
     if(push)history.pushState(null,'','/visualize');
@@ -248,7 +585,8 @@ export function mountVisualWorkspace(main) {
   function hideResults(){results.hidden=true;search.setAttribute('aria-expanded','false');}
   search.oninput=()=>{queryText=search.value;openResults();};
   search.onfocus=openResults;
-  const foundCatalogLink=()=>$('.vw-catalog details[open] a')??$('.vw-catalog summary');
+  const catalogControl=()=>$('.vw-catalog .vw-flip-card');
+  const foundCatalogLink=catalogControl;
   search.onkeydown=e=>{
     if(e.key==='Escape'){hideResults();return;}
     if(e.key==='ArrowDown'){e.preventDefault();(library?(foundCatalogLink()):results.querySelector('a'))?.focus();}
@@ -262,6 +600,16 @@ export function mountVisualWorkspace(main) {
   };
   $('.vw-search').addEventListener('focusout',e=>{if(!$('.vw-search').contains(e.relatedTarget))hideResults();});
   const showTopic=()=>{$('.vw-topic').focus({preventScroll:true});window.scrollTo(0,0);};
+  let headingRequested=false;
+  function mountCatalogHeading(){
+    if(headingRequested)return;
+    headingRequested=true;
+    const hold=window.placePageLoaderHold?.();
+    const heading=$('#vw-catalog-title');
+    void import('/vendor/animated-text.js').then(({mountAnimatedText})=>{
+      mountAnimatedText(heading,window.placePageLoaderReady);
+    }).catch(error=>console.warn('Could not animate the catalog title',error)).finally(()=>hold?.());
+  }
   function tabbar(items,current,action){
     return items.map(value=>btn(esc(value),action,'data-value="'+esc(value)+'" aria-pressed="'+(current===value)+'"')).join('');
   }
@@ -270,12 +618,11 @@ export function mountVisualWorkspace(main) {
     page.dataset.library=String(library);
     if(!library)$('.vw-not-found')?.remove();
     $('#vw-catalog-title').hidden=!library;
-    $('.vw-catalog-intro').hidden=!library;
     $('.vw-catalog').hidden=!library;
     $('.vw-toolbar').hidden=library;
     $('.vw-mobile').hidden=library;
     layout.hidden=library;
-    if(library){renderCatalog();return;}
+    if(library){mountCatalogHeading();renderCatalog();return;}
     const i=topics.indexOf(topic), previous=topics[i-1], next=topics[i+1];
     $('.vw-toolbar').innerHTML='<div><p class="vw-path"><a href="/visualize" data-catalog>← All topics</a> <span>/</span> '+esc(groups[topic.group])+'</p><h1 class="vw-topic" tabindex="-1">'+esc(topic.title)+'</h1><small>'+topic.difficulty+' · '+topic.minutes+' min</small></div><div class="vw-top-actions"><label class="vw-language">Language <select data-lesson-language>'+Object.entries(lessonLanguages).map(([id,label])=>'<option value="'+id+'"'+(id===language?' selected':'')+'>'+label+'</option>').join('')+'</select></label>'+btn(focus?'Exit focus':'Focus view','focus','aria-pressed="'+focus+'"')+btn(progress[topic.id]?.book?'Bookmarked':'Bookmark','book','aria-pressed="'+Boolean(progress[topic.id]?.book)+'"')+'<details class="vw-topic-nav"><summary>Topic options</summary><div>'+(previous?'<a href="'+href(previous.id)+'" data-topic="'+previous.id+'">← '+esc(previous.title)+'</a>':'')+(next?'<a href="'+href(next.id)+'" data-topic="'+next.id+'">'+esc(next.title)+' →</a>':'')+btn(showTheory?'Hide lesson':'Show lesson','collapse')+'</div></details></div>';
     page.dataset.live=String(topic.group==='basics'&&mode==='Explore');page.dataset.focus=String(focus);layout.dataset.collapsed=String(!showTheory);layout.dataset.panel=mobile;
@@ -624,8 +971,19 @@ export function mountVisualWorkspace(main) {
     const run=$('.vw-input-form button[type="submit"]');if(run)run.disabled=Boolean(draftError);
   }
   main.addEventListener('click',e=>{
+    const trigger=e.target.closest('a.vw-topic-trigger');
+    if(trigger&&library&&!e.defaultPrevented&&e.button===0&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){
+      const touch=e.detail>0 && (e.pointerType==='touch'||e.pointerType==='pen'||matchMedia('(hover: none)').matches);
+      if(touch&&trigger.classList.contains('vw-flip-card')&&!trigger.hasAttribute('data-touch-open')){
+        e.preventDefault();
+        $('.vw-flip-card[data-touch-open]')?.removeAttribute('data-touch-open');
+        trigger.setAttribute('data-touch-open','');
+        return;
+      }
+      if(playTopicTransition(trigger)){e.preventDefault();return;}
+    }
     const back=e.target.closest('a[data-catalog]');
-    if(back&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){e.preventDefault();catalog(true);search.focus({preventScroll:true});window.scrollTo(0,0);return;}
+    if(back&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){e.preventDefault();catalog(true);catalogControl()?.focus({preventScroll:true});window.scrollTo(0,0);return;}
     const link=e.target.closest('a[data-topic]'), button=e.target.closest('button[data-action]');
     if(link&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){
       e.preventDefault();

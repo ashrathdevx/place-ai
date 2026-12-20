@@ -51,6 +51,9 @@ try {
   await page.getByRole('heading',{name:'Challenge not found'}).waitFor();
   await go('/arena/problems/array-sum');
   await loaded();
+  await page.getByRole('button',{name:'Open lid',exact:true}).click();
+  await page.getByRole('button',{name:'Close lid',exact:true}).waitFor();
+  await page.getByRole('button',{name:'Laptop view',exact:true}).click();
 
   const language = page.getByLabel('Language',{exact:true});
   const modelText = () => page.evaluate(() => {
@@ -67,6 +70,8 @@ try {
   }
   await page.reload();
   await loaded();
+  await page.getByRole('button',{name:'Open lid',exact:true}).waitFor();
+  await page.getByRole('button',{name:'Laptop view',exact:true}).click();
   for (const id of ['cpp','c','python']) {
     await language.selectOption(id);
     await page.waitForFunction(key => window.monaco?.editor.getModels().some(model => model.getLanguageId() === 'place-'+key && model.getValue().endsWith(key+' draft')),id);

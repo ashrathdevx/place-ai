@@ -1,5 +1,5 @@
 .gf-nav .gf-place-nav {
-  --tube-color:#3758d6;
+  --tube-color:var(--accent-text,#D4193C);
   --surface:#fff;
   position:absolute;left:50%;top:50%;translate:-50% -50%;
 }
@@ -40,7 +40,6 @@
   --text:var(--color-foreground);
   --focus:var(--color-foreground);
 }
-.gf-home-theme .theme-switch__moon { display:block; }
 :root[data-theme=dark] {
   color-scheme:dark;
   --color-background:#000;
@@ -95,39 +94,14 @@
 .gf-nav .gf-logo:focus-visible { outline:2px solid var(--color-foreground); outline-offset:3px; }
 
 
+:root:not([data-theme=dark]) { --accent-text:#D4193C; }
+/* Match the Visualizer wordmark without changing the landing link behavior. */
 .gf-nav .gf-place-brand {
-  display:inline-flex; align-items:center; gap:9px; min-height:44px;
-  color:var(--color-foreground); font-family:Inter,system-ui,sans-serif;
-  font-size:19px; font-weight:800; line-height:1.12; letter-spacing:-.065em; white-space:nowrap;
+  display:inline-flex; align-items:center; min-height:44px;
+  min-width:0; padding:0; border:0; background:none; box-shadow:none;
 }
-:root:not([data-theme=dark]) { --accent-text:#08786E; }
-.gf-place-brand-ai { margin-inline-start:3px; color:var(--accent-text, #fff); }
-:root[data-theme=dark] .gf-place-brand-ai { color:#fff; }
 @media(max-width:380px) {
-  .gf-nav .gf-place-brand { gap:6px; font-size:15px; }
-  .gf-nav .gf-place-brand img { width:28px; height:28px; }
   .gf-nav .gf-place-menu { padding-inline:10px; }
-}
-
-/* The full homepage wordmark doubles as a glass refresh control. */
-.gf-nav .gf-place-brand {
-  min-height:50px; gap:10px; padding:4px 12px 4px 7px;
-  font-size:21px; border:1px solid rgb(255 255 255 / .78); border-radius:999px;
-  background:linear-gradient(155deg,rgb(255 255 255 / .82),rgb(226 231 243 / .35));
-  backdrop-filter:blur(15px) saturate(150%);
-  box-shadow:inset 0 1px 2px rgb(255 255 255 / .8),inset 0 -1px 2px #64728b30,0 4px 13px #11183120;
-}
-.gf-nav .gf-place-brand img { width:36px; height:36px; }
-:root[data-theme=dark] .gf-nav .gf-place-brand {
-  border-color:rgb(255 255 255 / .22);
-  background:linear-gradient(155deg,rgb(255 255 255 / .18),rgb(255 255 255 / .045) 55%,rgb(255 255 255 / .08));
-  box-shadow:inset 0 1px 2px #ffffff26,inset 0 -1px 2px #ffffff1f,0 5px 16px #000a;
-}
-.gf-nav .gf-place-brand:hover { border-color:color-mix(in srgb,var(--color-foreground) 38%,transparent); }
-.gf-nav .gf-place-brand:active { scale:.98; }
-@media(max-width:380px) {
-  .gf-nav .gf-place-brand { min-height:44px; gap:6px; padding:3px 7px 3px 4px; font-size:15px; }
-  .gf-nav .gf-place-brand img { width:30px; height:30px; }
 }
 
 /* Keep long animated copy on stable lines while the glyph widths change. */
@@ -144,3 +118,20 @@
   .gf-headline-part { display:block; }
   .gf-headline-part .gf-headline-gap { display:none; }
 }
+
+.gf-open-home{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding-inline:10px;color:var(--color-foreground);font-size:.875rem;font-weight:750;border-radius:999px;white-space:nowrap}
+.gf-open-home:hover,.gf-open-home:focus-visible{color:var(--accent-text,var(--color-foreground));text-decoration:underline;text-underline-offset:4px}
+@media(max-width:520px){.gf-open-home{padding-inline:4px;font-size:.8rem}}
+
+@media(max-width:560px){.gf-open-workspace{display:none}}
+
+.gf-nav .gf-sign-in-button{
+  display:inline-flex;align-items:center;justify-content:center;min-height:44px;
+  padding-inline:clamp(10px,1.3vw,18px);border-radius:999px;
+  background:#a91435;color:#fff;font-weight:680;white-space:nowrap;text-decoration:none;
+}
+.gf-nav .gf-sign-in-button:hover{background:#89102a;color:#fff}
+.gf-nav .gf-sign-in-button:focus-visible{outline:2px solid #a91435;outline-offset:3px}
+:root[data-theme=dark] .gf-nav .gf-sign-in-button{background:#fff;color:#151515}
+:root[data-theme=dark] .gf-nav .gf-sign-in-button:hover{background:#dedede}
+:root[data-theme=dark] .gf-nav .gf-sign-in-button:focus-visible{outline-color:#fff}

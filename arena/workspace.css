@@ -36,6 +36,8 @@ code, pre, textarea { font-family: var(--font-code); }
 .arena-card h2 { font-size: var(--type-control); letter-spacing: -.02em; margin-bottom: 10px; }
 .arena-section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .arena-section-head h2 { font-size: var(--type-subhead); }
+@font-face { font-family: "Practice Merom Sans"; src: url("/assets/practice-problems-merom-sans-bold.ttf") format("truetype"); font-style: normal; font-weight: 700; font-display: swap; }
+.arena-section-head .arena-practice-problems-title { font-family: "Practice Merom Sans", var(--font-sans, sans-serif); font-weight: 700; }
 .arena-section-head span { color: var(--arena-muted); font-size: var(--type-label); font-variant-numeric: tabular-nums; }
 .arena-filters { display: grid; grid-template-columns: minmax(125px, 1.35fr) repeat(3, minmax(0, 1fr)); gap: 8px; margin-block: 7px 14px; }
 .arena-filters label { min-width: 0; color: var(--arena-muted); font-size: var(--type-label); font-weight: 600; }
@@ -299,6 +301,13 @@ body.working { height: 100vh; height: 100dvh; overflow: hidden; }
 .pane { border-radius: var(--panel-radius); }
 .editor-toolbar { background: color-mix(in srgb,var(--surface) 55%,var(--subtle)); }
 .arena-modes { gap: 4px 6px; }
+.arena-section-tabs { justify-content: flex-end; padding-inline-end: 12px; }
+.arena-practice-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 16px; margin-bottom: 8px; }
+@font-face { font-family: "Practice Superia"; src: url("/assets/practice-title-superia-bold.ttf") format("truetype"); font-style: normal; font-weight: 700; font-display: swap; }
+.arena-practice-heading h1 { margin: 0; font-family: "Practice Superia", Georgia, serif; font-size: var(--type-title); line-height: var(--leading-title); font-weight: 700; letter-spacing: -.035em; }
+.arena-practice-heading .arena-section-tabs { margin-inline-start: auto; }
+@font-face { font-family: "Practice Brownil"; src: url("/assets/practice-description-brownil.ttf") format("truetype"); font-style: normal; font-weight: 400; font-display: swap; }
+.arena-practice-intro .arena-practice-description { margin: 0; color: var(--text); font-family: "Practice Brownil", Georgia, serif; font-weight: 700; font-size: clamp(18px, 1.6vw, 23px); line-height: 1.3; }
 .arena-modes .solver-tab {
   min-height: 40px;
   padding-inline: 10px;
@@ -358,7 +367,10 @@ body.working .compiler-workspace-header .arena-nav { min-height:52px; }
   scrollbar-gutter:stable; scrollbar-width:thin;
   scrollbar-color:var(--workspace-scroll) transparent;
 }
+@font-face { font-family: "Compiler Kelvinch"; src: url("/assets/compiler-title-kelvinch-italic.ttf") format("truetype"); font-style: italic; font-weight: 400; font-display: swap; }
 .solve[data-workspace=compiler] .problem-heading h1 {
+  font-family: "Compiler Kelvinch", Georgia, serif;
+  font-style: italic;
   font-size:clamp(1.45rem,2.1vw,1.88rem); line-height:1.2; text-wrap:balance;
 }
 .solve[data-workspace=compiler] .limits { margin-block:14px 19px; }
@@ -432,3 +444,55 @@ body.working .compiler-workspace-header .arena-nav { min-height:52px; }
 }
 .editor-paste-warning p { margin:0; font-size:.875rem; line-height:1.4; }
 .editor-paste-warning button { flex:none; }
+
+.practice-title-draw { position: relative; display: inline-block; white-space: nowrap; }
+.practice-title-draw__label { display: block; }
+.practice-title-draw__strokes { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  .practice-title-draw__strokes { display: none; }
+  .practice-title-draw__label { opacity: 1 !important; }
+}
+
+.practice-reveal__accessible { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.practice-reveal__word, .practice-reveal__letter { display: inline-block; }
+.practice-reveal__letter { position: relative; }
+.practice-reveal__base { transition: opacity .1s; }
+.practice-reveal__texture, .practice-reveal__sweep { position: absolute; inset: 0; pointer-events: none; }
+.practice-reveal__sweep { color: #d4193c; }
+:root[data-theme=dark] .practice-reveal__sweep { color: #ff627f; }
+.practice-reveal__texture {
+  color: transparent; opacity: 0;
+  background: linear-gradient(115deg, #d4193c, #f76c94, #ad1232, #ffb8cc);
+  background-size: 250% 100%; background-clip: text;
+  transition: opacity .1s, background-position 3s ease-in-out;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .practice-reveal__letter:hover .practice-reveal__base { opacity: 0; }
+  .practice-reveal__letter:hover .practice-reveal__texture { opacity: 1; background-position: 100% center; }
+}
+
+/* Keep the Practice navigation flat in both themes. */
+.arena-section-tabs .solver-tab,
+.arena-section-tabs .solver-tab:hover,
+.arena-section-tabs .solver-tab[aria-current=page] { background: transparent; }
+.arena-section-tabs .solver-tab[aria-current=page] {
+  color: var(--text);
+  box-shadow: inset 0 -2px currentColor;
+}
+:root:not([data-theme=dark]) .arena-section-tabs .solver-tab[aria-current=page] {
+  box-shadow: inset 0 -2px var(--accent-text, #d4193c);
+}
+
+/* Keep the dropdown arrow small instead of stretching the dark-theme gradients. */
+:root[data-theme=dark] #problems .arena-filters select {
+  appearance: none;
+  color-scheme: dark;
+  color: var(--text);
+  background-color: #000;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+                    linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: right 15px center, right 10px center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+:root[data-theme=dark] #problems .arena-filters option { background-color: #000; color: var(--text); }

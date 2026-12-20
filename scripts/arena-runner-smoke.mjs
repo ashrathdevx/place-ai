@@ -20,6 +20,7 @@ try{
       if(req.method()==='POST'&&req.url().endsWith('/api/submissions'))runs.push(req.postDataJSON());
     });
     await page.goto(url);
+    await page.getByRole('button',{name:'Laptop view',exact:true}).click();
     await page.waitForFunction(()=>document.querySelector('.runner-status')?.dataset.ready==='true',{},{timeout:30000});
     const run=page.getByRole('button',{name:'Run in Docker',exact:true});
     const verdict=page.getByRole('region',{name:'Verdict'});
@@ -57,6 +58,7 @@ try{
       await edit('int main(){volatile int a=0;while(true){a=1;}}');
       await execute('timeout','Time Limit Exceeded',/time limit/i);
       await page.reload();
+      await page.getByRole('button',{name:'Laptop view',exact:true}).click();
       await page.waitForFunction(()=>window.monaco?.editor?.getModels().at(-1)?.getValue().includes('while(true)'));
       await execute('saved draft after reload','Time Limit Exceeded',/2000 ms time limit/i);
     }

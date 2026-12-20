@@ -264,6 +264,38 @@ export async function handle(req,res,path) {
       return json(res,200,source);
     }
 
+    if (path === '/api/practice/activity') {
+      const requested = new URL(req.url,'http://localhost').searchParams.get('timezone') ?? 'UTC';
+      let timezone;
+      try {
+        // Use an IANA name with no numeric offset or SQL interpolation.
+        if (requested.length > 64 || !/^[A-Za-z][A-Za-z0-9_+\/-]*$/.test(requested)) throw new Error();
+        timezone = new Intl.DateTimeFormat('en',{timeZone:requested}).resolvedOptions().timeZone;
+      } catch { throw httpError(400,'Use a valid IANA time zone.'); }
+      const user = session(req,res);
+      const {rows:[result]} = await db.query(`WITH bounds AS (
+        SELECT (now() AT TIME ZONE $2)::date AS today,
+          (date_trunc('week',now() AT TIME ZONE $2)::date - 77) AS first
+      ), days AS (
+        SELECT (s.created_at AT TIME ZONE $2)::date AS day, count(*)::int AS count
+        FROM submissions s JOIN problems p ON p.id=s.problem_id
+        WHERE s.user_id=$1 AND s.custom_input IS NULL AND s.contest_id IS NULL
+          AND p.kind='practice' AND s.verdict IN ('AC','WA','CE','RE','TLE','MLE')
+        GROUP BY 1
+      ), ranked AS (
+        SELECT day, row_number() OVER (ORDER BY day DESC)::int - 1 AS distance
+        FROM days WHERE day <= (SELECT today FROM bounds)
+      )
+      SELECT today::text AS today,
+        COALESCE((SELECT json_agg(json_build_object('date',day::text,'count',count) ORDER BY day)
+          FROM days WHERE day BETWEEN first AND today),'[]'::json) AS activity,
+        (SELECT count(*)::int FROM ranked
+          WHERE day + distance = (SELECT max(day) FROM ranked)
+          AND (SELECT max(day) FROM ranked) >= today - 1) AS streak
+      FROM bounds`,[user,timezone]);
+      return json(res,200,result);
+    }
+
     if (path === '/api/evidence/arena') {
       const user = session(req,res);
       const { rows:[metrics] } = await db.query(`SELECT count(DISTINCT problem_id) FILTER (WHERE verdict='AC' AND p.kind='practice')::int AS solved,

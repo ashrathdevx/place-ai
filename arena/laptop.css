@@ -1,12 +1,15 @@
 /* Compiler accent palette; dark surfaces follow the shared site tokens. */
 :root[data-compiler-palette]:not([data-theme=dark]) {
-  --bg:#F4F6FA; --surface:#FFFFFF; --subtle:#EEF2F8;
+  --bg:#FFFFFF; --surface:#FFFFFF; --subtle:#EEF2F8;
   --text:#111827; --muted:#475569; --border:#D6DFEA; --control-border:#64748B;
-  --blue:#4338CA; --on-accent:#FFFFFF;
+  --blue:var(--accent-text, #D4193C); --on-accent:#FFFFFF;
   --green:#047857; --warning:#92400E; --error:#B91C1C;
   --code-keyword:#08786E; --code-type:#155E75; --code-string:#047857;
   --code-number:#92400E; --code-function:#08786E; --code-comment:#475569;
-  --glow:#e7e8fa; --glass:rgb(255 255 255 / .84);
+  --glow:color-mix(in srgb,var(--blue) 10%,white); --glass:rgb(255 255 255 / .84);
+}
+:root[data-compiler-palette]:not([data-theme=dark]) .button.compiler-submit {
+  background:#540012; border-color:#540012; color:#fff;
 }
 :root[data-compiler-palette][data-theme=dark] {
   /* Use the shared black surfaces in dark mode. */
@@ -28,7 +31,7 @@
 .compiler-stage {
   display:grid; place-items:center; min-height:0; min-width:0;
   container-type:size; position:relative; overflow:hidden;
-  background:radial-gradient(120% 90% at 50% 30%, #fff, #f8f7f5 72%);
+  background:var(--surface);
 }
 :root[data-theme=dark] .compiler-stage {
   background:var(--bg);

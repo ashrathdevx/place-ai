@@ -1,7 +1,5 @@
 import { InterviewCompanyTicker } from "../../interview-companies"
 import { ComplexityRunner } from "../../dsa-console"
-import PlaceHomeProfile from "../../place-home-profile"
-import "../../../../assets/profile-menu.css"
 import { SkyToggle } from "../../../../components/ui/sky-toggle"
 import * as themeController from "../../../../assets/theme.js"
 import "../../../../assets/sky-toggle.css"
@@ -606,7 +604,7 @@ export default function GlyphFanMotionTemplate({
         pops.forEach((p, i) => p.classList.toggle("gf-on", pw[i] + tx - tail < W * 0.86))
       }
 
-      /* Optional template testimonials; Place AI uses the footer instead. */
+      /* Optional template testimonials; Node uses the footer instead. */
       if (trackC && notesHead) {
       const v = sC
       notesHead.classList.toggle("gf-on", v > 0.04)
@@ -696,24 +694,13 @@ export default function GlyphFanMotionTemplate({
       <section className="gf-trackA" id="gf-top">
         <div className="gf-stageA">
           <nav className="gf-nav" aria-label="Main">
-            <a className="gf-logo gf-place-brand" href="/home" data-n="0" aria-label="Place AI home"
-              onClick={event => {
-                if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                event.preventDefault()
-                if (location.pathname !== "/home" || location.search || location.hash) {
-                  history.replaceState(history.state, "", "/home")
-                }
-                history.scrollRestoration = "manual"
-                window.scrollTo({ top: 0, left: 0, behavior: "instant" })
-                location.reload()
-              }}>
-              <img src="/assets/place-ai-logo.png" alt="" width={33} height={33} />
-              <span>Place<span className="gf-place-brand-ai">AI</span></span>
+            <a className="gf-logo gf-place-brand" href="/" data-n="0" aria-label="Place AI landing page">
+              <span className="node-brand-lockup" aria-hidden="true"><svg className="node-brand-mark" viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M4 4l10 10L4 24" stroke="currentColor" strokeWidth="4.6" strokeLinecap="round" strokeLinejoin="round"/><path d="M21 22.5h14" stroke="#FF6B7A" strokeWidth="4.6" strokeLinecap="round"/></svg><span className="node-brand-name"><span className="node-brand-place">Place</span> AI</span></span>
             </a>
             <PlaceHomeNavigation />
             <div className="gf-home-actions">
+              <a className="gf-sign-in-button" href="/login">Sign in</a>
               <div className="gf-home-theme" data-n="6"><SkyToggle controller={themeController} /></div>
-              <PlaceHomeProfile />
             </div>
           </nav>
 
@@ -891,7 +878,7 @@ export default function GlyphFanMotionTemplate({
 
 /* ---------------------------------------------------------------- styles */
 
-const FONT = "'Inter','Helvetica Neue',Helvetica,Arial,ui-sans-serif,system-ui,sans-serif"
+const FONT = "var(--place-type-ui, 'Inter','Helvetica Neue',Helvetica,Arial,ui-sans-serif,system-ui,sans-serif)"
 const PAPER =
   "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='420'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012' numOctaves='4' seed='4'/%3E%3CfeDiffuseLighting lighting-color='%23fff' surfaceScale='2.2'%3E%3CfeDistantLight azimuth='225' elevation='58'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")"
 

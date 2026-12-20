@@ -14,7 +14,7 @@ COPY homepage-template/package.json homepage-template/package-lock.json ./
 RUN npm ci --ignore-scripts --no-audit --no-fund
 COPY homepage-template/ ./
 COPY assets/glass-navigation.js assets/glass-navigation.css assets/theme.js assets/sky-toggle.css assets/profile-menu.css assets/binary-round.js /assets/
-COPY components/ui/sky-toggle.tsx /components/ui/
+COPY components/ui/sky-toggle.tsx components/ui/glow-menu.tsx /components/ui/
 RUN npm run build -- --base=/home/
 
 FROM node:24-bookworm-slim AS app

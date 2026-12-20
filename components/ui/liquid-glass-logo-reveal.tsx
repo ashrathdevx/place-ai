@@ -769,7 +769,7 @@ function frameAt(T: number, P: Settings, outro = 0) {
   }
 }
 
-const MARK = '/assets/place-ai-logo.png';
+const MARK = '/assets/node-icon.svg';
 export const GLASS_REVEAL_MS = 2550;
 
 /** Brand-only rendering; the homepage owns timing, skip, and the handoff. */

@@ -6,7 +6,8 @@
     "noEmit": true,
     "jsx": "react-jsx",
     "allowImportingTsExtensions": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "paths": { "@/*": ["./*"] }
   },
   "include": ["judge/*.ts", "components/ui/*.tsx"]
 }

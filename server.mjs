@@ -6,9 +6,11 @@ import { catalogBySlug, fallbackCatalog } from './judge/public-catalog.mjs';
 import { handlePlacementFeed } from './placement-feed.mjs';
 import { handleEvidence } from './evidence/connectors.mjs';
 
-const pages = new Set(['/landing', '/visualize', '/learn', '/placements', '/marketplace', '/profile/edit']);
+const pages = new Set(['/home', '/login', '/visualize', '/learn', '/placements', '/marketplace', '/profile/edit']);
 const assets = new Map([
   ['/assets/app.js', 'text/javascript'],
+  ['/assets/page-loader-start.js', 'text/javascript'],
+  ['/assets/page-loader.css', 'text/css'],
   ['/assets/dsa-notes.js', 'text/javascript'],
   ['/assets/visual-language.js', 'text/javascript'],
   ['/assets/visual-bfs.js', 'text/javascript'],
@@ -26,6 +28,16 @@ const assets = new Map([
   ['/assets/visual-registry.js', 'text/javascript'],
   ['/assets/visual-workspace.js', 'text/javascript'],
   ['/assets/visual-workspace.css', 'text/css'],
+  ['/assets/visualizer-title-lemon.ttf', 'font/ttf'],
+  ['/assets/practice-description-brownil.ttf', 'font/ttf'],
+  ['/assets/practice-title-superia-bold.ttf', 'font/ttf'],
+  ['/assets/compiler-title-kelvinch-italic.ttf', 'font/ttf'],
+  ['/assets/practice-problems-merom-sans-bold.ttf', 'font/ttf'],
+  ['/assets/practice-title-superia-ofl.txt', 'text/plain'],
+  ['/assets/practice-description-brownil-license.txt', 'text/plain'],
+  ['/assets/visualizer-label-saigon-sans-semibold.ttf', 'font/ttf'],
+  ['/assets/visualizer-card-constructium.ttf', 'font/ttf'],
+  ['/assets/visualizer-card-constructium-ofl.txt', 'text/plain'],
   ['/assets/mascot.js', 'text/javascript'],
   ['/assets/knot-scene.js', 'text/javascript'],
   ['/assets/mascot.css', 'text/css'],
@@ -42,6 +54,17 @@ const assets = new Map([
   ['/assets/glass-navigation.js', 'text/javascript'],
   ['/assets/glass-home.js', 'text/javascript'],
   ['/assets/tokens.css', 'text/css'],
+  ['/assets/place-typography.css', 'text/css'],
+  ['/assets/absortile-bold.ttf', 'font/ttf'],
+  ['/assets/absortile-license.txt', 'text/plain'],
+  ['/assets/cagliostro-regular.ttf', 'font/ttf'],
+  ['/assets/cagliostro-ofl.txt', 'text/plain'],
+  ['/assets/minipax-regular.woff2', 'font/woff2'],
+  ['/assets/minipax-ofl.txt', 'text/plain'],
+  ['/assets/plata-sans-regular.ttf', 'font/ttf'],
+  ['/assets/plata-sans-semibold.ttf', 'font/ttf'],
+  ['/assets/plata-sans-bold.ttf', 'font/ttf'],
+  ['/assets/plata-sans-ofl.txt', 'text/plain'],
   ['/assets/theme.js', 'text/javascript'],
   ['/assets/profile.js', 'text/javascript'],
   ['/assets/live-progress.js', 'text/javascript'],
@@ -53,6 +76,14 @@ const assets = new Map([
   ['/assets/profile-settings.js', 'text/javascript'],
   ['/assets/mark.svg', 'image/svg+xml'],
   ['/assets/place-ai-logo.png', 'image/png'],
+  ['/assets/node-icon.svg', 'image/svg+xml'],
+  ['/assets/node-brand.css', 'text/css'],
+  ['/assets/node-home.css', 'text/css'],
+  ['/assets/home-daily.js', 'text/javascript'],
+  ['/assets/node-home-maple.jpg', 'image/jpeg'],
+  ['/assets/node-login.css', 'text/css'],
+  ['/assets/node-wordmark.png', 'image/png'],
+  ['/assets/node-wordmark-dark.png', 'image/png'],
   ['/assets/qr.js', 'text/javascript'],
 ]);
 const port = Number(process.env.PORT ?? 4173);
@@ -81,7 +112,7 @@ createServer(async (req, res) => {
     return res.end(await result.text());
   }
   const homeBundle = path.match(/^\/home\/assets\/([A-Za-z0-9_-]+\.(?:js|css|woff2))$/)?.[1];
-  if (path === '/' || path === '/home' || homeBundle) {
+  if (path === '/' || path === '/landing' || homeBundle) {
     const asset = homeBundle ? 'assets/' + homeBundle : 'index.html';
     try {
       const body = await readFile(new URL('homepage-template/dist/' + asset, import.meta.url));
@@ -154,4 +185,4 @@ createServer(async (req, res) => {
     res.writeHead(vendor || (path === '/assets/knot-intro.mp3') ? 404 : 500);
     res.end('Could not read the requested file');
   }
-}).listen(port, host, () => console.log(`Place AI Vision → http://127.0.0.1:${port}`));
+}).listen(port, host, () => console.log(`Node → http://127.0.0.1:${port}`));

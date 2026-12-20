@@ -1,0 +1,18 @@
+/* Defaults only: selected display faces and all code fonts keep their own rules. */
+@font-face{font-family:"Place Plata Sans";src:url("/assets/plata-sans-regular.ttf") format("truetype");font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:"Place Plata Sans";src:url("/assets/plata-sans-semibold.ttf") format("truetype");font-style:normal;font-weight:600;font-display:swap}
+@font-face{font-family:"Place Plata Sans";src:url("/assets/plata-sans-bold.ttf") format("truetype");font-style:normal;font-weight:700;font-display:swap}
+@font-face{font-family:"Place Cagliostro";src:url("/assets/cagliostro-regular.ttf") format("truetype");font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:"Place Minipax";src:url("/assets/minipax-regular.woff2") format("woff2");font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:"Place Absortile";src:url("/assets/absortile-bold.ttf") format("truetype");font-style:normal;font-weight:700;font-display:swap}
+
+:root{
+ --place-type-ui:"Place Plata Sans", "Inter Variable", Inter, system-ui, sans-serif;
+ --place-type-subhead:"Place Cagliostro", var(--place-type-ui);
+ --place-type-reading:"Place Minipax", Georgia, serif;
+ --place-type-display:"Place Absortile", var(--place-type-ui);
+}
+:where(main h1,main h2,main h3,main h4){font-family:var(--place-type-subhead)}
+.gf-root :is(.gf-h2,.gf-nhead){font-family:var(--place-type-subhead)}
+:where(.landing-intro h1,.arena-page > h1:not(:empty),.arena-intro h1,.settings-title h1){font-family:var(--place-type-display)}
+:where(.dsa-notebook section p,.dsa-notebook section dd,.dsa-notebook details > p,.editorial-document > p){font-family:var(--place-type-reading)}

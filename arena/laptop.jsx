@@ -8,7 +8,7 @@ const finishForTheme = () => activeTheme() === 'dark' ? 'black' : 'silver';
 
 function LaptopBoot() {
   return <div className="compiler-boot" aria-hidden="true">
-    <img src="/assets/mark.svg" width="44" height="44" alt=""/><strong>Place AI</strong>
+    <img src="/assets/node-icon.svg" width="44" height="44" alt=""/><strong>Place AI</strong>
   </div>;
 }
 
@@ -91,7 +91,7 @@ export function LaptopCompiler({children, language, languages, onLanguage}) {
   };
 
   return <div className="compiler-laptop">
-    <div ref={stage} className="compiler-stage" style={{'--compiler-lid-logo':'url(/assets/place-ai-logo.png)'}} id="laptop-compiler-screen" data-expanded={expanded} aria-busy={open && !expanded ? true : undefined}>
+    <div ref={stage} className="compiler-stage" style={{'--compiler-lid-logo':'url(/assets/node-icon.svg)'}} id="laptop-compiler-screen" data-expanded={expanded} aria-busy={open && !expanded ? true : undefined}>
       <GlassLaptop ref={device} className="compiler-device" aria-hidden="true"
         finish={finish} open={open} resolution={resolution}>
         {open && <LaptopBoot/>}

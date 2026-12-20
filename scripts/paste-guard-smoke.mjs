@@ -9,6 +9,7 @@ try{
  page.on('request',req=>{if(req.method()==='POST'&&new URL(req.url()).pathname==='/api/editor-integrity/paste')sent.push(req.postDataJSON())})
  await page.goto(base+'/arena/problems/array-sum')
  await page.getByRole('heading',{name:'Examples',exact:true}).waitFor()
+ await page.getByRole('button',{name:'Laptop view',exact:true}).click()
  const codeInput=page.locator('.monaco-editor textarea.inputarea')
  await codeInput.waitFor()
  const model=language=>page.evaluate(key=>window.monaco.editor.getModels().find(m=>m.getLanguageId()==='place-'+key)?.getValue(),language)

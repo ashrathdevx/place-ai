@@ -1,0 +1,270 @@
+"use client";
+import { useId, useLayoutEffect, useRef, useState } from "react";
+import type { FormEvent, KeyboardEvent } from "react";
+const styles = `
+.emb-search {
+  --base: #E5E5DB;
+  --ink: #454139;
+  --diameter: 70px;
+  --radius: calc(var(--diameter) / 2);
+  --duration: 380ms;
+  --morph: ease-in-out;
+  --reveal: cubic-bezier(.23, 1, .32, 1);
+  --well: linear-gradient(180deg, color-mix(in srgb, var(--base), #5b5142 12%), color-mix(in srgb, var(--base), #5b5142 5%));
+  --inner-rim: inset 0 2px 3px #534b3d55, inset 0 1px 1px #534b3d26, inset 0 -1.5px 1px #ffffffed;
+  position: relative;
+  width: min(100%, 476px);
+  height: var(--diameter);
+  margin: 0;
+  isolation: isolate;
+  overflow: clip;
+  container-type: inline-size;
+  clip-path: inset(0 calc(100% - var(--diameter)) 0 0 round var(--radius));
+  transition: clip-path var(--duration) var(--morph);
+  pointer-events: none;
+  font: 400 25px/1.2 "Helvetica Neue", Arial, sans-serif;
+}
+.emb-search[data-open=true] { clip-path: inset(0 0 round var(--radius)); pointer-events: auto; }
+.emb-search *, .emb-search *::before { box-sizing: border-box; }
+.emb-search__surface, .emb-search__track { position: absolute; inset-block: 0; }
+.emb-search__surface { inset-inline: 0; }
+.emb-search__track {
+  width: calc(100% - var(--diameter));
+  transition: transform var(--duration) var(--morph);
+}
+.emb-search__left { left: 0; }
+.emb-search__right { right: 0; transform: translateX(-100%); }
+.emb-search[data-open=true] .emb-search__track { transform: translateX(0); }
+.emb-search__surface i {
+  position: absolute;
+  width: var(--radius);
+  height: 100%;
+  overflow: hidden;
+}
+.emb-search__left i { left: 0; }
+.emb-search__right i { right: 0; }
+.emb-search__surface i::before {
+  content: "";
+  position: absolute;
+  width: calc(var(--diameter) * 2);
+  height: 100%;
+  border-radius: var(--radius);
+  background: var(--well);
+  box-shadow: var(--inner-rim);
+}
+.emb-search__right i::before { right: 0; }
+.emb-search__middle {
+  position: absolute;
+  inset: 0 calc(var(--radius) - .5px);
+  overflow: hidden;
+  transform: scaleX(.002);
+  transform-origin: left center;
+  transition: transform var(--duration) var(--morph);
+}
+.emb-search__middle::before {
+  content: "";
+  position: absolute;
+  inset: 0 -8px;
+  background: var(--well);
+  box-shadow: var(--inner-rim);
+}
+.emb-search[data-open=true] .emb-search__middle { transform: scaleX(1); }
+.emb-search button {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.emb-search button:focus-visible { outline: 2px solid #484841; outline-offset: -5px; }
+.emb-search__trigger {
+  position: absolute; inset: 0 auto auto 0;
+  width: var(--diameter); height: var(--diameter);
+  pointer-events: auto;
+}
+.emb-search svg { stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+.emb-search__trigger svg {
+  width: 31px; height: 31px; stroke-width: 2.25;
+  transition: transform 160ms var(--reveal);
+}
+.emb-search[data-open=false] .emb-search__trigger { cursor: default; }
+.emb-search__trigger:active svg { transform: scale(.94); }
+.emb-search[data-open=false] .emb-search__trigger:focus-visible { outline: none; }
+.emb-search[data-open=false] .emb-search__trigger:focus-visible::after {
+  content: "";
+  position: absolute;
+  bottom: 11px;
+  width: 18px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+}
+.emb-search__input, .emb-search__close {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+  transition: transform var(--duration) var(--morph), opacity 110ms ease-out;
+}
+.emb-search__input {
+  appearance: none; border: 0; outline: none; background: transparent;
+  inset: 0 48px 0 var(--diameter);
+  width: calc(100% - var(--diameter) - 48px); min-width: 0;
+  margin: 0; padding: 0; font: inherit; letter-spacing: -.02em;
+  color: var(--ink); caret-color: currentColor;
+}
+.emb-search__input::-webkit-search-cancel-button { appearance: none; }
+.emb-search__input::placeholder { color: var(--ink); opacity: 1; }
+.emb-search__input[placeholder="..."]:placeholder-shown {
+  --dot: radial-gradient(circle, var(--ink, #fcfbf6) 2px, transparent 2.6px);
+  background-image: var(--dot), var(--dot), var(--dot);
+  background-position: 3px center, 12px center, 21px center;
+  background-size: 6px 6px;
+  background-repeat: no-repeat;
+}
+.emb-search__input[placeholder="..."]::placeholder { opacity: 0; }
+.emb-search button.emb-search__close {
+  transform: translateX(calc(var(--diameter) - 100cqw));
+  right: 5px; top: calc(50% - 22px); width: 44px; height: 44px; color: var(--ink);
+}
+.emb-search__close svg { width: 15px; height: 15px; stroke-width: 1.6; }
+.emb-search[data-open=true] :is(.emb-search__input, .emb-search__close) {
+  pointer-events: auto; opacity: 1; transform: translateX(0);
+  transition: transform var(--duration) var(--morph), opacity 180ms 95ms ease-out;
+}
+/* Hide the moving close control before it can cross the collapsed icon. */
+.emb-search[data-open=false] .emb-search__close { visibility: hidden; }
+.emb-search[data-open=true] .emb-search__close {
+  visibility: visible;
+  transition: transform var(--duration) var(--morph), opacity 160ms 210ms ease-out, visibility 0s 210ms;
+}
+.emb-search[data-instant=true], .emb-search[data-instant=true] *, .emb-search[data-instant=true] *::before { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .emb-search, .emb-search *, .emb-search *::before { transition: none !important; }
+}
+`;
+
+export interface EmbossedSearchProps {
+  onSearch: (query: string) => void;
+  placeholder?: string;
+  label?: string;
+  onOpenChange?: (open: boolean) => void;
+  onQueryChange?: (query: string) => void;
+  onArrowDown?: () => void;
+  id?: string;
+}
+
+export function EmbossedSearch({
+  onSearch, placeholder = "...", label = "Search", onOpenChange, onQueryChange, onArrowDown, id,
+}: EmbossedSearchProps) {
+  const [expanded, setOpen] = useState(false);
+  const [touchOnly, setTouchOnly] = useState(() => matchMedia("(any-hover: none) and (pointer: coarse)").matches);
+  const open = expanded || touchOnly;
+  const [query, setQuery] = useState("");
+  const [instant, setInstant] = useState(false);
+  const generatedId = useId();
+  const inputId = id ?? generatedId;
+  const focusOnOpen = useRef(false);
+  const input = useRef<HTMLInputElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+
+  useLayoutEffect(() => {
+    if (open && focusOnOpen.current) input.current?.focus({ preventScroll: true });
+  }, [open]);
+
+  useLayoutEffect(() => {
+    const media = matchMedia("(any-hover: none) and (pointer: coarse)");
+    const sync = () => setTouchOnly(media.matches);
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
+
+  function expand(focus: boolean, fromKeyboard = false) {
+    focusOnOpen.current = focus;
+    setInstant(fromKeyboard);
+    setOpen(true);
+    onOpenChange?.(true);
+  }
+
+  function close(fromKeyboard: boolean) {
+    setInstant(fromKeyboard);
+    setOpen(false);
+    setQuery("");
+    onQueryChange?.("");
+    onOpenChange?.(false);
+    if (touchOnly) input.current?.focus({ preventScroll: true });
+    else trigger.current?.focus({ preventScroll: true });
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (query.trim()) onSearch(query.trim());
+    else input.current?.focus();
+  }
+
+  function handleKey(event: KeyboardEvent<HTMLFormElement>) {
+    if (open && event.key === "ArrowDown" && onArrowDown && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      onArrowDown();
+      return;
+    }
+    if (open && event.key === "Escape" && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      event.stopPropagation();
+      close(true);
+    }
+  }
+
+  return (
+    <form className="emb-search" data-open={open} data-instant={instant}
+      role="search" aria-label={label} onSubmit={submit} onKeyDown={handleKey}
+      onPointerLeave={event => {
+        if (event.pointerType !== "mouse" || !expanded || touchOnly) return;
+        setInstant(false);
+        setOpen(false);
+        onOpenChange?.(false);
+        // Keep results available when the pointer moves to a matching lesson.
+        if (event.currentTarget.contains(document.activeElement)) trigger.current?.focus({ preventScroll: true });
+      }}>
+      <style>{styles}</style>
+      <div className="emb-search__surface" aria-hidden="true">
+        <span className="emb-search__middle" />
+        <span className="emb-search__track emb-search__left"><i /></span>
+        <span className="emb-search__track emb-search__right"><i /></span>
+      </div>
+      <span className="emb-search__track emb-search__left">
+        <button ref={trigger} className="emb-search__trigger" type="button"
+          aria-label={open ? "Submit search" : "Open search"}
+          aria-expanded={open} aria-controls={inputId}
+          onPointerEnter={event => {
+            if (!open && event.pointerType === "mouse") expand(false);
+          }}
+          onKeyDown={event => {
+            if (!open && (event.key === "Enter" || event.key === " ")) {
+              event.preventDefault();
+              expand(true, true);
+            }
+          }}
+          onClick={event => {
+            if (open) event.currentTarget.form?.requestSubmit();
+          }}>
+          <svg viewBox="0 0 32 32" aria-hidden="true" fill="none">
+            <circle cx="13.6" cy="13.6" r="8.4" />
+            <path d="m20 20 6.8 6.8" />
+          </svg>
+        </button>
+      </span>
+      <input id={inputId} ref={input} className="emb-search__input"
+        type="search" aria-label={label} placeholder={placeholder} autoComplete="off"
+        enterKeyHint="search" disabled={!open} value={query}
+        onChange={event => { setQuery(event.target.value); onQueryChange?.(event.target.value); }} />
+      <button type="button" className="emb-search__close" aria-label={touchOnly ? "Clear search" : "Close search"}
+        disabled={!open} onClick={event => close(event.detail === 0)}>
+        <svg viewBox="0 0 20 20" aria-hidden="true" fill="none"><path d="m5 5 10 10M15 5 5 15" /></svg>
+      </button>
+    </form>
+  );
+}

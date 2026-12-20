@@ -57,7 +57,7 @@ export function renderKnotScene() {
         <path d="m337 274 9-10 9 4 11-16" fill="none" stroke="#51459e"/>
         <circle cx="337" cy="274" r="3" fill="#51459e" stroke="none"/>
         <circle cx="366" cy="252" r="3.5" fill="#218069" stroke="none"/>
-        <text x="378" y="281" font-size="40" font-weight="750" letter-spacing="-2.6" fill="#252239" stroke="none">Place<tspan fill="#51459e"> AI</tspan></text>
+        <text x="378" y="281" font-size="40" font-weight="750" letter-spacing="-2.6" fill="#252239" stroke="none">Place AI</text>
         <circle cx="313" cy="269" r="6" fill="#c39865"/>
       </g>
 
