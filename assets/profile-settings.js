@@ -1,8 +1,10 @@
+import {learningStore} from './learning-universe.js';
 const profileSections = [
   ['identity','Identity','Photo, name and username','person'],
   ['personal','Personal details','Contact and regional preferences','globe'],
   ['professional','Education & career','Background, target role and technical skills','work'],
   ['career','Personal links','Portfolio, LinkedIn and résumé','target'],
+  ['learning','Learning preferences','Simulation speed and reduced motion','target'],
   ['privacy','Privacy','Profile visibility and connections','lock'],
 ];
 const settingsIcons = {
@@ -73,6 +75,7 @@ function fieldsFor(tab,ui) {
     </div><div class="resume-settings"><div><h3>Résumé</h3><p id="resume-status" role="status">Attach a PDF up to 2 MB for your own use.</p></div><div class="photo-actions">
     <label class="button secondary small photo-picker">Choose PDF<input type="file" id="resume-file" aria-label="Choose résumé PDF" accept="application/pdf,.pdf"></label>
     <button class="button secondary small" id="download-resume" type="button" hidden>Download</button><button class="button secondary small" id="remove-resume" type="button" hidden>Remove</button></div></div>`;
+  if(tab==='learning'){const prefs=learningStore.read().prefs;return `<div class="settings-fields"><label>Default simulation speed<select name="speed">${[.25,.5,1,1.5,2].map(v=>`<option value="${v}" ${prefs.speed===v?'selected':''}>${v}×</option>`).join('')}</select></label><label class="visibility-toggle"><input type="checkbox" name="reduce" ${prefs.reduce?'checked':''}><span>Reduce simulation motion</span></label><label class="visibility-toggle"><input type="checkbox" name="narration" ${prefs.narration?'checked':''}><span>Enable tutor narration by default</span></label></div><p class="settings-note">Preferences are saved locally; narration uses browser speech support.</p>`; }
   return `<div class="visibility-options">
     ${check(ui,'Show my photo', 'showPhoto')}${check(ui,'Show country or region', 'showCountry')}
     ${check(ui,'Show education and work details', 'showProfessional')}${check(ui,'Show career preferences and links', 'showCareer')}
@@ -81,7 +84,7 @@ function fieldsFor(tab,ui) {
 }
 function settingsView(user,ui) {
   const template = {...ui,user};
-  return `<div class="wrap page profile-settings"><a href="/home" class="settings-back">← Back to Home</a>
+  return `<div class="wrap page profile-settings"><a href="/profile" class="settings-back">← Back to Profile</a>
     <div class="settings-title"><h1>Profile settings</h1><p>Manage your profile and preferences on this device.</p></div>
     <div class="settings-layout"><aside class="panel settings-sidebar">
     <div class="settings-identity">${profilePortrait(user,ui)}<div><strong id="settings-name">${ui.html(user.name || 'Your profile')}</strong><p id="settings-handle">${ui.html(user.username ? '@'+user.username : 'Local profile')}</p></div></div>
@@ -237,6 +240,10 @@ export function openProfileSettings(main,state,ui,save) {
       }
     }
     for (const checkbox of form.querySelectorAll('input[type="checkbox"]')) values[checkbox.name] = checkbox.checked;
+    if(form.dataset.section==='learning'){
+      const saved=learningStore.preferences({speed:Number(values.speed),reduce:Boolean(values.reduce),narration:Boolean(values.narration)});
+      feedback.textContent=saved?'Learning preferences saved.':'Browser storage is unavailable.';return;
+    }
     const previous = state.profile;
     state.profile = {...previous,...values};
     if (!save()) {

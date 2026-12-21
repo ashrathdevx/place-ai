@@ -1,3 +1,5 @@
+import {learningStore,requestedEntry,TRACE_VERSION,activeClock} from '../assets/learning-universe.js';
+import {openSaveExample} from '../assets/save-example-ui.js';
 // Route the cinematic simulations through the existing Visualize navigation.
 const topicMap=Object.freeze({
   arrays:'array',bubble:'sort',insertion:'insertion',merge:'merge',
@@ -25,6 +27,9 @@ export function classicURL(concept){
   return topic?'/visualize?topic='+encodeURIComponent(topic)+'&view=classic':null;
 }
 export async function mountIntegratedStudio(main,initial){
+  const query=new URLSearchParams(location.search), entry=requestedEntry(query);
+  const restore=entry?.snapshot.kind==='studio'?entry:null;
+  const missingEntry=(query.has('saved')||query.has('resume')||query.has('replay'))&&!restore;
   const response=await Promise.all([fetch('/logic-studio/index.html'),fetch('/logic-studio/style.css')]);
   if(response.some(r=>!r.ok))throw Error('Unable to load visualizer assets');
   const [markup,css]=await Promise.all(response.map(r=>r.text()));
@@ -60,6 +65,8 @@ export async function mountIntegratedStudio(main,initial){
   toolbar.querySelectorAll('.divider,.studio-name').forEach(n=>n.remove());
   const classic=document.createElement('a');classic.className='classic-link';classic.textContent='Classic lesson';
   toolbar.append(classic);
+  const save=document.createElement('button');save.className='classic-link';save.id='saveExample';save.type='button';save.textContent='Save example';toolbar.append(save);
+  const notebook=document.createElement('a');notebook.className='classic-link';notebook.href='/profile?tab=saved';notebook.textContent='Notebook';toolbar.append(notebook);
   surface.querySelector('footer')?.querySelector('a[href="/visualize"]')?.remove();
   root.append(style,surface);
   await import('/logic-studio/engine.js');
@@ -67,10 +74,13 @@ export async function mountIntegratedStudio(main,initial){
   await import('/logic-studio/app.js');
   if(typeof window.mountLogicStudio!=='function')throw Error('Visualizer controller did not load');
   main.replaceChildren(host);
-  window.mountLogicStudio({domRoot:root,surface,initialConcept:initial,onConceptChange:(concept,name)=>{
+  window.mountLogicStudio({domRoot:root,surface,initialConcept:restore?.snapshot.concept||initial,learning:{store:learningStore,version:TRACE_VERSION,clock:activeClock,saveDialog:openSaveExample,entry:restore,missingEntry,wasSaved:query.has('saved')},onConceptChange:(concept,name)=>{
     const legacy=classicURL(concept);
     classic.hidden=!legacy;if(legacy)classic.href=legacy;else classic.removeAttribute('href');
-    const destination=visualizerURL(concept);
+    const base=visualizerURL(concept);
+    const keep=restore&&concept===restore.snapshot.concept;
+    const entryParam=['saved','resume','replay'].find(k=>query.has(k));
+    const destination=keep&&entryParam?base+'&'+entryParam+'='+encodeURIComponent(restore.id):base;
     if(location.pathname+location.search!==destination)history.replaceState(history.state,'',destination);
     document.title='Place AI — '+name+' | Visualize';
   }});

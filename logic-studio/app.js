@@ -1,9 +1,12 @@
 (function(){
 'use strict';
-function mountLogicStudio({domRoot=document,surface=document.body,initialConcept,onConceptChange=()=>{}}={}){
+function mountLogicStudio({domRoot=document,surface=document.body,initialConcept,onConceptChange=()=>{},learning=null}={}){
 const $=id=>domRoot.getElementById(id),{C,build,fmt}=window.LogicEngine,{render}=window.LogicRenderer;
 let mode='learn',concept='sort',traces=[],indices=[0,0],from=[null,null],transition=[0,0],inspect=0,playing=false,timer=null,raf=null,speed=1,predict=false,pending=null,attempts=0,correct=0,voice=false,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let currentSource=null,previousConcept=concept,introTimer=null,customDraft=LogicInterpreter.DEFAULT,previousInput={};
+let sessionId='',validConfig=null,visited=[new Set(),new Set()],restoring=false,openedExample=learning?.wasSaved?learning.entry:null,clock=learning?.clock();
+const prefs=learning?.store.read().prefs;
+if(prefs){speed=prefs.speed;reduce=reduce||prefs.reduce;$('speed').value=[...$('speed').options].find(o=>Number(o.value)===speed)?.value||'1';}
 let speechToken=0,speechTimer=null,speaking=false,recognition=null,voiceChoice='',quizSession=null,mastery={};
 try{mastery=JSON.parse(localStorage.getItem('place-logic-coach-mastery-v1')||'{}')||{}}catch{}
 const pairs=[['sort','selection','insertion','merge','quick'],['linear','search'],['graph','dfs']];
@@ -16,6 +19,13 @@ function pause(){playing=false;clearTimeout(timer);timer=null;cancelSpeech();upd
 function stopPrediction(){pending=null;$('question').hidden=true;$('answers').replaceChildren();$('feedback').textContent='';$('reveal').disabled=true;}
 function compatible(key){return pairs.find(g=>g.includes(key))||null;}
 function syncCompareOptions(){let g=compatible(concept)||pairs[0];let prev=$('compareConcept').value;$('compareConcept').replaceChildren(...g.filter(k=>k!==concept).map(k=>option(k,C[k].name)));if(g.includes(prev)&&prev!==concept)$('compareConcept').value=prev;}
+function snapshot(){if(!validConfig||!traces.length)return null;return {...validConfig,indices:indices.slice(0,traces.length),lengths:traces.map(t=>t.frames.length),inspect,speed,predict,visited:visited.slice(0,traces.length).map(s=>[...s])};}
+function persistPosition(){
+ if(!learning||!sessionId||restoring)return;
+ const snap=snapshot();if(!snap)return;
+ const complete=allDone()&&traces.every((t,i)=>visited[i].size===t.frames.length);
+ learning.store.recordSession(sessionId,snap,{completed:complete,seconds:clock?.()??0});
+}
 function current(){return traces[inspect]?.frames[indices[inspect]];}
 function activeTrace(){return traces[inspect];}
 function currentMax(){return Math.max(1,...traces.map(t=>t.frames.length))-1;}
@@ -39,9 +49,11 @@ function rebuild(withIntro=false){
   if(mode==='code'){customDraft=$('customCode').value;next=[LogicInterpreter.execute(customDraft)];}
   else if(mode==='compare'){let second=$('compareConcept').value;if(!second)throw Error('Choose a compatible algorithm.');next=[build(concept,raw,e),build(second,raw,e)];}
   else next=[build(concept,raw,e)];
-  traces=next;indices=[0,0];from=[null,null];transition=[performance.now(),performance.now()];inspect=0;attempts=0;correct=0;currentSource=null;
+  traces=next;sessionId=learning?.store.newId()||'';visited=[new Set([0]),new Set([0])];clock=learning?.clock();
+  validConfig={version:learning?.version??1,kind:'studio',concept,mode,second:mode==='compare' ? $('compareConcept').value:'',input:raw,extra:e,code:mode==='code'?customDraft:'',label:next[0].meta.name+(mode==='compare'?' vs '+next[1].meta.name:'')};
+  indices=[0,0];from=[null,null];transition=[performance.now(),performance.now()];inspect=0;attempts=0;correct=0;currentSource=null;
   if(mode!=='code')previousInput[concept]={raw,extra:e};$('whyStep').hidden=true;$('setupEditor').hidden=true;$('setupToggle').setAttribute('aria-expanded','false');updateAll();if(withIntro)intro();return true;
- }catch(e){showError(e);if(traces.length&&((mode==='code'&&traces[0].meta.name==='Custom C++')||(mode!=='code'&&traces[0].meta.key===concept&&traces.length===(mode==='compare'?2:1)))){ $('error').textContent+=' Last valid trace is still shown.';updateAll();}else{traces=[];currentSource=null;for(let id of ['source','pseudo','variables','history'])$(id).replaceChildren();$('message').textContent='Enter valid data to create an execution trace.';$('nextText').textContent='Fix the input, then run.';$('runtime').textContent='No current execution.';$('condition').hidden=true;$('stepCounter').textContent='No trace';$('operationCount').textContent='';$('seek').max=0;updateTransport();for(let id of ['scene','sceneA','sceneB']){let c=$(id);c.getContext('2d').clearRect(0,0,c.width,c.height);}}return false;}
+ }catch(e){showError(e);if(traces.length&&((mode==='code'&&traces[0].meta.name==='Custom C++')||(mode!=='code'&&traces[0].meta.key===concept&&traces.length===(mode==='compare'?2:1)))){ $('error').textContent+=' Last valid trace is still shown.';updateAll();}else{traces=[];validConfig=null;currentSource=null;for(let id of ['source','pseudo','variables','history'])$(id).replaceChildren();$('message').textContent='Enter valid data to create an execution trace.';$('nextText').textContent='Fix the input, then run.';$('runtime').textContent='No current execution.';$('condition').hidden=true;$('stepCounter').textContent='No trace';$('operationCount').textContent='';$('seek').max=0;updateTransport();for(let id of ['scene','sceneA','sceneB']){let c=$(id);c.getContext('2d').clearRect(0,0,c.width,c.height);}}return false;}
 }
 function setMode(m){
  if(!['learn','compare','code'].includes(m))return;pause();stopPrediction();if(mode==='code')customDraft=$('customCode').value;mode=m;cinema(false);
@@ -79,9 +91,9 @@ function startMic(){let SR=window.SpeechRecognition||window.webkitSpeechRecognit
 function editableNumbers(){return ['array','sort','selection','insertion','merge','quick','linear','search','tree','preorder','postorder','heap','memory','hash'].includes(concept)&&mode!=='code';}
 function setupEditor(){let root=$('setupEditor');root.replaceChildren();if(!editableNumbers())return;let values=$('input').value.trim()===''?[]:$('input').value.split(',').map(x=>x.trim());if(values.length>10||values.some(x=>!/^[-+]?\d{1,4}$/.test(x))){root.append(el('p','','Enter comma-separated integers first.'));return;}let cells=el('div','setup-cells');function layout(){cells.replaceChildren();values.forEach((value,i)=>{let l=el('label','',String(i)),n=el('input');n.type='number';n.min=-9999;n.max=9999;n.value=value;n.setAttribute('aria-label','Value at index '+i);n.addEventListener('input',()=>values[i]=n.value);l.append(n);cells.append(l);});}root.append(cells);layout();let actions=el('div','setup-buttons');for(let [name,fn] of [['Add value',()=>{if(values.length<10){values.push('0');layout()}}],['Remove last',()=>{values.pop();layout()}],['Reverse order',()=>{values.reverse();layout()}],['Use example',()=>{$('input').value=values.join(', ');rebuild(true)}]]){let b=el('button','',name);b.type='button';b.addEventListener('click',fn);actions.append(b);}root.append(actions);}
 function openQuiz(){let t=activeTrace();if(!t)return;pause();quizSession={t,qs:LogicCoach.makeQuiz(t),i:0,right:0,answered:false};$('quizDialog').showModal();quizPage();}
-function quizPage(){let q=quizSession,qst=q.qs[q.i];$('quizAnswers').replaceChildren();$('quizFeedback').textContent='';$('quizNext').disabled=true;if(!qst){$('quizProgress').textContent='Quick check complete';$('quizQuestion').textContent='Your score: '+q.right+' / '+q.qs.length;$('quizFeedback').textContent=q.right===q.qs.length?'Great work. You understood the traced decisions.':'Review the trace and try again.';if(q.t.meta.key){let old=mastery[q.t.meta.key];if(!old||q.right/q.qs.length>=old.correct/old.total){mastery[q.t.meta.key]={correct:q.right,total:q.qs.length};try{localStorage.setItem('place-logic-coach-mastery-v1',JSON.stringify(mastery));}catch{}}}renderCoach();$('quizNext').textContent='Done';$('quizNext').disabled=false;return;}q.answered=false;$('quizProgress').textContent='Question '+(q.i+1)+' of '+q.qs.length;$('quizQuestion').textContent=qst.question;$('quizNext').textContent='Next question';for(let v of qst.options.slice(q.i%qst.options.length).concat(qst.options.slice(0,q.i%qst.options.length))){let b=el('button','',v);b.type='button';b.addEventListener('click',()=>{if(q.answered)return;q.answered=true;let right=v===qst.answer;if(right)q.right++;for(let b2 of $('quizAnswers').children){b2.disabled=true;if(b2.textContent===qst.answer)b2.classList.add('correct');}if(!right)b.classList.add('wrong');$('quizFeedback').textContent=(right?'Correct. ':'Not quite. ')+qst.explanation;$('quizNext').disabled=false;});$('quizAnswers').append(b);}}
+function quizPage(){let q=quizSession,qst=q.qs[q.i];$('quizAnswers').replaceChildren();$('quizFeedback').textContent='';$('quizNext').disabled=true;if(!qst){$('quizProgress').textContent='Quick check complete';$('quizQuestion').textContent='Your score: '+q.right+' / '+q.qs.length;$('quizFeedback').textContent=q.right===q.qs.length?'Great work. You understood the traced decisions.':'Review the trace and try again.';if(q.t.meta.key){learning?.store.check(q.t.meta.key,q.right,q.qs.length);let old=mastery[q.t.meta.key];if(!old||q.right/q.qs.length>=old.correct/old.total){mastery[q.t.meta.key]={correct:q.right,total:q.qs.length};try{localStorage.setItem('place-logic-coach-mastery-v1',JSON.stringify(mastery));}catch{}}}renderCoach();$('quizNext').textContent='Done';$('quizNext').disabled=false;return;}q.answered=false;$('quizProgress').textContent='Question '+(q.i+1)+' of '+q.qs.length;$('quizQuestion').textContent=qst.question;$('quizNext').textContent='Next question';for(let v of qst.options.slice(q.i%qst.options.length).concat(qst.options.slice(0,q.i%qst.options.length))){let b=el('button','',v);b.type='button';b.addEventListener('click',()=>{if(q.answered)return;q.answered=true;let right=v===qst.answer;if(right)q.right++;for(let b2 of $('quizAnswers').children){b2.disabled=true;if(b2.textContent===qst.answer)b2.classList.add('correct');}if(!right)b.classList.add('wrong');$('quizFeedback').textContent=(right?'Correct. ':'Not quite. ')+qst.explanation;$('quizNext').disabled=false;});$('quizAnswers').append(b);}}
 
-function setIndex(i,j,announceStep=true){if(!traces[i])return;let k=Math.max(0,Math.min(traces[i].frames.length-1,j));if(k===indices[i])return;from[i]=traces[i].frames[indices[i]];indices[i]=k;transition[i]=performance.now();$('intro').classList.remove('on');updateAll();if(announceStep)announce();}
+function setIndex(i,j,announceStep=true){if(!traces[i])return;let k=Math.max(0,Math.min(traces[i].frames.length-1,j));if(k===indices[i])return;from[i]=traces[i].frames[indices[i]];indices[i]=k;visited[i]?.add(k);transition[i]=performance.now();$('intro').classList.remove('on');updateAll();persistPosition();if(announceStep)announce();}
 function seek(j){pause();stopPrediction();traces.forEach((t,i)=>setIndex(i,j,false));updateAll();}
 function redraw(){if(raf===null)raf=requestAnimationFrame(draw);}
 function draw(now){raf=null;let again=false;traces.forEach((t,i)=>{let canvas=mode==='compare'?$(i===0?'sceneA':'sceneB'):$('scene');if(mode!=='compare'&&i>0)return;let p=reduce?1:Math.max(0,Math.min(1,(now-transition[i])/(680/Math.min(2,speed))));render(canvas,t.view,t.frames[indices[i]],from[i],p);if(p<1)again=true;});if(again)redraw();}
@@ -114,7 +126,32 @@ $('fullscreen').addEventListener('click',async()=>{try{if(document.fullscreenEle
 for(let b of domRoot.querySelectorAll('[data-side]'))b.addEventListener('click',()=>{pause();let i=+b.dataset.side;inspect=i;setIndex(i,indices[i]+Number(b.dataset.delta));updateAll();});for(let b of domRoot.querySelectorAll('[data-inspect]'))b.addEventListener('click',()=>{inspect=+b.dataset.inspect;updateAll();});
 domRoot.addEventListener('keydown',e=>{if(['INPUT','SELECT','TEXTAREA','BUTTON'].includes(e.target.tagName)||e.ctrlKey||e.altKey||e.metaKey)return;if(e.key===' '){e.preventDefault();play();}else if(e.key==='ArrowRight'){e.preventDefault();pause();advance(false);}else if(e.key==='ArrowLeft'){e.preventDefault();pause();stopPrediction();traces.forEach((t,i)=>setIndex(i,indices[i]-1,false));}});
 const ro=new ResizeObserver(redraw);['scene','sceneA','sceneB'].forEach(id=>ro.observe($(id)));
+$('saveExample')?.addEventListener('click',()=>{
+ pause();const snap=snapshot();if(!snap){showError('Run a valid example before saving.');return;}
+ learning?.saveDialog(domRoot,snap,{entry:openedExample,onSaved:e=>{openedExample=e;$('saveExample').textContent='Saved ✓';setTimeout(()=>{$('saveExample').textContent='Save example'},1800);}});
+});
 groups();$('customCode').value=customDraft;const initial=initialConcept??new URLSearchParams(location.search).get('concept');setConcept(Object.hasOwn(C,initial)?initial:'sort',true);
+if(learning?.entry){
+ const saved=learning.entry.snapshot;restoring=true;
+ try{
+  if(saved.mode==='code'){customDraft=saved.code;setMode('code');$('customCode').value=saved.code;}
+  else {
+   if(saved.mode==='compare')setMode('compare');
+   setConcept(saved.concept,true);
+   $('input').value=saved.input;$('extra').value=saved.extra;
+   if(saved.mode==='compare')$('compareConcept').value=saved.second;
+  }
+  if(!rebuild(false))throw Error('The saved example no longer matches the supported engine.');
+  speed=saved.speed;$('speed').value=[...$('speed').options].find(o=>Number(o.value)===speed)?.value||'1';
+  predict=saved.predict&&mode!=='compare';$('predict').setAttribute('aria-pressed',String(predict));
+  const compatibleVersion=saved.version===learning.version&&saved.lengths.length===traces.length&&traces.every((t,i)=>saved.lengths[i]===t.frames.length);
+  if(!learning.entry.replay&&compatibleVersion){if(Array.isArray(saved.visited))visited=traces.map((t,i)=>new Set([0,...(saved.visited[i]||[]).filter(x=>x<t.frames.length)]));
+  if(!learning.wasSaved)sessionId=learning.entry.id;traces.forEach((t,i)=>setIndex(i,saved.indices[i]||0,false));inspect=Math.min(saved.inspect,traces.length-1);updateAll();}
+  else if(!compatibleVersion)showError('Saved input restored. Execution starts from step 1 because the trace version changed.');
+ }catch(error){showError(error);openedExample=null;}
+ finally{restoring=false;clock=learning.clock();}
+}else if(learning?.missingEntry)showError('This saved example is not available in this browser.');
+if(prefs?.narration&&'speechSynthesis'in window){voice=true;$('voice').setAttribute('aria-pressed','true');$('voice').textContent='▂▅▃ Tutor on';}
 window.addEventListener('pagehide',()=>{pause();clearTimeout(introTimer);if(recognition)try{recognition.abort()}catch{}});
 }
 window.mountLogicStudio=mountLogicStudio;

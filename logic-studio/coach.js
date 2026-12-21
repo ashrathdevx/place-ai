@@ -55,6 +55,14 @@ function intent(value){const s=String(value).trim().toLowerCase().replace(/[?!.,
 }
 function makeQuiz(t){if(!t)return [];let qs=[];const predicted=t.frames.filter(f=>f.prediction);for(let f of predicted){const p=f.prediction;if(qs.some(q=>q.question===p.question))continue;qs.push({question:'At step '+(f.stepId+1)+': '+p.question,options:p.options.map(String),answer:String(p.answer),explanation:p.explanation,step:f.stepId-1});if(qs.length>=2)break;}
  let final=t.frames.at(-1), n=final.metrics.operations;let options=[n,n+1,n+2,n>0?n-1:n+3].map(String);qs.push({question:'How many traced operations does this example perform?',options,answer:String(n),explanation:'The result frame records '+n+' operations (not elapsed time).',step:t.frames.length-1});
+ const lesson=lessons[t.meta?.key];
+ if(lesson){
+  const alternatives=Object.entries(lessons).filter(([key])=>key!==t.meta.key).map(([,value])=>value);
+  for(const [index,question] of [[1,'Which principle explains this algorithm?'],[2,'Which precaution is relevant to this concept?']]){
+   const wrong=alternatives.filter(value=>value[index]!==lesson[index]).slice(0,3).map(value=>value[index]);
+   qs.push({question,options:[lesson[index],...wrong],answer:lesson[index],explanation:lesson[index],step:t.frames.length-1});
+  }
+ }
  return qs;
 }
 const api={guide,explain,intent,makeQuiz};if(typeof module!=='undefined')module.exports=api;else root.LogicCoach=api;

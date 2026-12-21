@@ -33,7 +33,7 @@ for(const file of [
   'app.js','dsa-notes.js','visual-engine.js','visual-bfs.js','visual-language.js','visual-lessons.js','visual-foundations.js','visual-code.js','visual-scenarios.js','visual-registry.js','visual-workspace.js','visual-generator.js','visual-formats.js','viz-style-midnight.png','viz-style-blueprint.png','viz-style-notebook.png','viz-style-arcade.png','visual-workspace.css','mascot.js','knot-scene.js','mascot.css','sort-preview.js',
   'binary-round.js','binary-replay.js','data.js','placement.js','placement-data.js','placement.css',
   'site.css','glass-navigation.css','glass-navigation.js','glass-home.js','tokens.css','theme.js',
-  'page-loader-start.js','page-loader.css','profile-menu.js','profile-menu.css','sky-toggle.css','profile-settings.js','mark.svg','place-ai-logo.png','node-icon.svg','node-brand.css','node-wordmark.png','node-wordmark-dark.png','node-home.css','node-home-maple.jpg','node-login.css','place-typography.css'
+  'page-loader-start.js','page-loader.css','profile-menu.js','profile-menu.css','sky-toggle.css','profile-settings.js','learning-universe.js','universe-dashboard.js','universe-dashboard.css','save-example-ui.js','mark.svg','place-ai-logo.png','node-icon.svg','node-brand.css','node-wordmark.png','node-wordmark-dark.png','node-home.css','node-home-maple.jpg','node-login.css','place-typography.css'
 ]) await copy('assets/'+file)
 try{await copy('assets/knot-intro.mp3')}catch(error){if(error.code!=='ENOENT')throw error}
 
@@ -53,9 +53,10 @@ for(const problem of practice){
 const redirects=[
   '/landing /index.html 200',
   '/logic-studio /logic-studio/index.html 200',
-  ...['home','login','visualize','learn','placements','marketplace','profile/edit'].map(route=>'/'+route+' /_pages/site.html 200'),
-  '/profile /profile/edit 302',
-  ...['proof','proof/demo','skill-passport','passport','sample-passport','sample-skill-passport'].map(route=>'/'+route+' /visualize 302'),
+  ...['home','login','visualize','learn','placements','marketplace','profile','profile/edit'].map(route=>'/'+route+' /_pages/site.html 200'),
+  '/passport /profile?tab=passport 302',
+  '/skill-passport /profile?tab=passport 302',
+  ...['proof','proof/demo','sample-passport','sample-skill-passport'].map(route=>'/'+route+' /visualize 302'),
   '/practice view=debugging /learn 302',
   '/practice /arena/solve 302',
   '/arena/decode /arena/solve 302',
