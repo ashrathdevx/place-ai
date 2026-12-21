@@ -6,6 +6,7 @@ import * as themeController from './theme.js';
 import { lessons, renderDsaNotes } from './dsa-notes.js';
 import { openProfileSettings } from './profile-settings.js';
 import { branches, starterListings, platforms } from './data.js';
+import {studioConceptFor,classicURL,mountIntegratedStudio} from '/logic-studio/integration.js';
 
 const icons = {
   spark:'M12 2v20M2 12h20M5 5l14 14M5 19 19 5',
@@ -138,12 +139,25 @@ function home() {
 }
 
 function visualize() {
+  const query = new URLSearchParams(location.search);
+  const cinematic = studioConceptFor(query);
+  if(cinematic){
+    main.innerHTML='<p class="wrap page" role="status">Loading visualization…</p>';
+    const release=window.placePageLoaderHold?.();
+    void mountIntegratedStudio(main,cinematic).catch(error=>{
+      console.error(error);
+      main.replaceChildren();
+      const status=document.createElement('p');status.className='wrap page';status.setAttribute('role','status');status.textContent='The visualizer could not load. ';
+      const link=document.createElement('a');link.href=classicURL(cinematic)||'/visualize';link.textContent=classicURL(cinematic)?'Open classic lesson':'Return to DSA topics';
+      status.append(link);main.append(status);
+    }).finally(()=>release?.());
+    return;
+  }
   const style = document.createElement('link');
   style.rel = 'stylesheet';
   style.href = '/assets/visual-workspace.css';
   document.head.append(style);
   main.innerHTML = '<p class="wrap page" role="status">Loading the visualization workspace…</p>';
-  const query = new URLSearchParams(location.search);
   const focusedBfs = query.get('topic') === 'bfs' && !['lab','input','mode'].some(key => query.has(key));
   const workspace = focusedBfs
     ? import('./visual-bfs.js').then(({mountBfs}) => mountBfs(main))

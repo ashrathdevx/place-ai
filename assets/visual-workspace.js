@@ -6,6 +6,7 @@ import {languageLesson,lessonLanguages} from './visual-language.js';
 import {teaching} from './visual-lessons.js';
 import {trace,ints} from './visual-engine.js';
 import {mountBinaryReplay} from './binary-replay.js';
+import {studioConceptFor} from '/logic-studio/integration.js';
 
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const href=id=>'/visualize?topic='+encodeURIComponent(id);
@@ -547,7 +548,7 @@ export function mountVisualWorkspace(main) {
       'stacks-queues':'See how stacks, queues, and expression evaluation work.',
       'trees-graphs-counting':'Explore traversals, networks, and counting patterns.',
     };
-    $('.vw-catalog').innerHTML='<ul class="vw-flip-grid">'+catalogGroups.map(([label,sources,slug])=>{
+    $('.vw-catalog').innerHTML='<div class="vw-studio-entry" style="display:flex;justify-content:flex-end;margin:0 0 14px"><a class="button secondary" href="/visualize?concept=sort">Explore all simulations</a></div><ul class="vw-flip-grid">'+catalogGroups.map(([label,sources,slug])=>{
       const title=label==='Start here: DSA basics'?'DSA basics':label;
       const count=topics.filter(t=>sources.includes(t.group)).length;
       const href='/visualize?group='+encodeURIComponent(slug);
@@ -590,7 +591,7 @@ export function mountVisualWorkspace(main) {
   search.onkeydown=e=>{
     if(e.key==='Escape'){hideResults();return;}
     if(e.key==='ArrowDown'){e.preventDefault();(library?(foundCatalogLink()):results.querySelector('a'))?.focus();}
-    if(e.key==='Enter'){const t=topicMatches(queryText)[0];if(t){e.preventDefault();pick(t);showTopic();}}
+    if(e.key==='Enter'){const t=topicMatches(queryText)[0];if(t){e.preventDefault();if(studioConceptFor(new URLSearchParams({topic:t.id}))){location.assign(href(t.id));return;}pick(t);showTopic();}}
   };
   results.onkeydown=e=>{
     if(e.key==='Escape'){search.focus();hideResults();return;}
@@ -624,7 +625,7 @@ export function mountVisualWorkspace(main) {
     layout.hidden=library;
     if(library){mountCatalogHeading();renderCatalog();return;}
     const i=topics.indexOf(topic), previous=topics[i-1], next=topics[i+1];
-    $('.vw-toolbar').innerHTML='<div><p class="vw-path"><a href="/visualize" data-catalog>← All topics</a> <span>/</span> '+esc(groups[topic.group])+'</p><h1 class="vw-topic" tabindex="-1">'+esc(topic.title)+'</h1><small>'+topic.difficulty+' · '+topic.minutes+' min</small></div><div class="vw-top-actions"><label class="vw-language">Language <select data-lesson-language>'+Object.entries(lessonLanguages).map(([id,label])=>'<option value="'+id+'"'+(id===language?' selected':'')+'>'+label+'</option>').join('')+'</select></label>'+btn(focus?'Exit focus':'Focus view','focus','aria-pressed="'+focus+'"')+btn(progress[topic.id]?.book?'Bookmarked':'Bookmark','book','aria-pressed="'+Boolean(progress[topic.id]?.book)+'"')+'<details class="vw-topic-nav"><summary>Topic options</summary><div>'+(previous?'<a href="'+href(previous.id)+'" data-topic="'+previous.id+'">← '+esc(previous.title)+'</a>':'')+(next?'<a href="'+href(next.id)+'" data-topic="'+next.id+'">'+esc(next.title)+' →</a>':'')+btn(showTheory?'Hide lesson':'Show lesson','collapse')+'</div></details></div>';
+    $('.vw-toolbar').innerHTML='<div><p class="vw-path"><a href="/visualize" data-catalog>← All topics</a> <span>/</span> '+esc(groups[topic.group])+'</p><h1 class="vw-topic" tabindex="-1">'+esc(topic.title)+'</h1><small>'+topic.difficulty+' · '+topic.minutes+' min</small></div><div class="vw-top-actions"><label class="vw-language">Language <select data-lesson-language>'+Object.entries(lessonLanguages).map(([id,label])=>'<option value="'+id+'"'+(id===language?' selected':'')+'>'+label+'</option>').join('')+'</select></label>'+(studioConceptFor(new URLSearchParams({topic:topic.id}))?'<a class="button small secondary" href="'+href(topic.id)+'">Animated visualizer</a>':'')+btn(focus?'Exit focus':'Focus view','focus','aria-pressed="'+focus+'"')+btn(progress[topic.id]?.book?'Bookmarked':'Bookmark','book','aria-pressed="'+Boolean(progress[topic.id]?.book)+'"')+'<details class="vw-topic-nav"><summary>Topic options</summary><div>'+(previous?'<a href="'+href(previous.id)+'" data-topic="'+previous.id+'">← '+esc(previous.title)+'</a>':'')+(next?'<a href="'+href(next.id)+'" data-topic="'+next.id+'">'+esc(next.title)+' →</a>':'')+btn(showTheory?'Hide lesson':'Show lesson','collapse')+'</div></details></div>';
     page.dataset.live=String(topic.group==='basics'&&mode==='Explore');page.dataset.focus=String(focus);layout.dataset.collapsed=String(!showTheory);layout.dataset.panel=mobile;
     buttonState($('[data-action="panel-learn"]'),mobile==='learn');buttonState($('[data-action="panel-visual"]'),mobile==='visual');
     $('.vw-tabs').innerHTML=tabbar(panes,lessonTab,'lesson');
@@ -986,9 +987,10 @@ export function mountVisualWorkspace(main) {
     if(back&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){e.preventDefault();catalog(true);catalogControl()?.focus({preventScroll:true});window.scrollTo(0,0);return;}
     const link=e.target.closest('a[data-topic]'), button=e.target.closest('button[data-action]');
     if(link&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){
-      e.preventDefault();
       const preserve=link.hasAttribute('data-tree-switch'), currentArgs=[...args];
       const next=lookup(link.dataset.topic);
+      if(next&&!preserve&&studioConceptFor(new URLSearchParams({topic:next.id})))return;
+      e.preventDefault();
       if(next?.id==='bfs'&&!preserve){location.assign(href(next.id));return;}
       if(preserve&&next===topic)return;
       const destination=link.href;
