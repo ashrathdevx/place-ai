@@ -28,6 +28,7 @@ await copy('homepage-template/dist/assets','home/assets')
 await copy('generated','vendor')
 await copy('index.html','_pages/site.html')
 await copy('arena/index.html','_pages/arena.html')
+await copy('logic-studio')
 for(const file of [
   'app.js','dsa-notes.js','visual-engine.js','visual-bfs.js','visual-language.js','visual-lessons.js','visual-foundations.js','visual-code.js','visual-scenarios.js','visual-registry.js','visual-workspace.js','visual-generator.js','visual-formats.js','viz-style-midnight.png','viz-style-blueprint.png','viz-style-notebook.png','viz-style-arcade.png','visual-workspace.css','mascot.js','knot-scene.js','mascot.css','sort-preview.js',
   'binary-round.js','binary-replay.js','data.js','placement.js','placement-data.js','placement.css',
@@ -51,6 +52,7 @@ for(const problem of practice){
 
 const redirects=[
   '/landing /index.html 200',
+  '/logic-studio /logic-studio/index.html 200',
   ...['home','login','visualize','learn','placements','marketplace','profile/edit'].map(route=>'/'+route+' /_pages/site.html 200'),
   '/profile /profile/edit 302',
   ...['proof','proof/demo','skill-passport','passport','sample-passport','sample-skill-passport'].map(route=>'/'+route+' /visualize 302'),
