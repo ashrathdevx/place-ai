@@ -86,7 +86,7 @@ const assets = new Map([
   ['/assets/node-wordmark-dark.png', 'image/png'],
   ['/assets/qr.js', 'text/javascript'],
 ]);
-const studioFiles = new Map([['/logic-studio','logic-studio/index.html'],['/logic-studio/index.html','logic-studio/index.html'],...['style.css','engine.js','renderer.js','interpreter.js','coach.js','app.js','guide.html'].map(name=>['/logic-studio/'+name,'logic-studio/'+name])]);
+const studioFiles = new Map([['/logic-studio','logic-studio/index.html'],['/logic-studio/index.html','logic-studio/index.html'],...['style.css','engine.js','renderer.js','interpreter.js','coach.js','app.js','integration.js','guide.html'].map(name=>['/logic-studio/'+name,'logic-studio/'+name])]);
 const port = Number(process.env.PORT ?? 4173);
 const host = process.env.HOST ?? '127.0.0.1';
 const api = process.env.DATABASE_URL ? await import('./judge/api.mjs') : null;
