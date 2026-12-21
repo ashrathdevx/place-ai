@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#050505">
+<title>Place AI — Logic Studio</title>
+<meta name="description" content="A cinematic, interactive data structure and algorithm execution studio.">
+<link rel="stylesheet" href="/logic-studio/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/home" aria-label="Place AI home"><span class="brandmark" aria-hidden="true"><i></i><i></i></span><span>Place <b>AI</b></span></a>
+  <div class="divider"></div><span class="studio-name">Logic Studio</span>
+  <div class="divider lesson-divider"></div>
+  <label class="lesson-select"><span class="sr-only">DSA concept</span><select id="concept" aria-label="DSA concept"></select></label>
+  <div class="mode-switch" role="group" aria-label="Workspace mode"><button id="learnMode" data-mode="learn" aria-pressed="true">Learn</button><button id="compareMode" data-mode="compare" aria-pressed="false">Compare</button><button id="codeMode" data-mode="code" aria-pressed="false">Your code</button></div>
+  <div class="header-end"><span class="studio-indicator"><span></span>Black Studio</span><label class="speed-select"><span>Speed</span><select id="speed" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1.0×</option><option value="1.5">1.5×</option><option value="2">2.0×</option></select></label></div>
+</header>
+<main class="workspace" id="workspace">
+ <section class="left-area">
+  <form id="exampleForm" class="example-form">
+    <div class="input-title"><span id="inputLabel">Array values</span><button id="setupToggle" class="text-btn" type="button" aria-expanded="false">Build example</button></div>
+    <div class="input-row"><input id="input" aria-label="Example input" autocomplete="off" spellcheck="false" value="18, 7, 24, 12, 4"><button class="primary" id="run" type="submit">Run example</button></div>
+    <div id="extraWrap" class="extra-wrap" hidden><label for="extra" id="extraLabel">Operations</label><input id="extra" autocomplete="off" spellcheck="false"></div>
+    <div id="comparisonOptions" class="extra-wrap comparison-options" hidden><label for="compareConcept">Compare with</label><select id="compareConcept"></select></div>
+    <div class="preset-row" id="presets"></div><div id="setupEditor" class="setup-editor" hidden></div>
+  </form>
+  <form id="codeForm" class="example-form code-form" hidden>
+    <div class="input-title"><label for="customCode">Your C++ snippet</label><button type="button" id="resetCode" class="small-btn">Restore example</button></div>
+    <textarea id="customCode" rows="7" spellcheck="false" autocapitalize="off" aria-label="Custom C++ code"></textarea>
+    <div class="code-actions"><small>Restricted integer/vector interpreter · <button type="button" id="supportToggle" class="text-btn">Supported syntax</button></small><button type="submit" class="primary">Run code</button></div>
+    <div id="support" class="support" hidden>Integer and bool variables, vector&lt;int&gt;, initialized int arrays, arithmetic, comparisons, indexing, assignments, if/else, for/while, break/continue, swap, min/max/abs, size/empty/front/back/at, push_back/pop_back. No arbitrary functions, pointers, file or network access. Maximum 8k characters, 12 elements per array, 1,000 execution operations. This is a restricted interpreter, not a C++ compiler.</div>
+  </form>
+  <div class="error" id="error" role="alert" hidden></div>
+  <section class="stage-panel" id="singleStage" aria-label="Algorithm visualizer">
+    <div class="stage-head"><div class="scene-heading"><span class="scene-label" id="sceneLabel">Bubble sort</span><span class="stage-phase" id="phase">Initial state</span></div><div class="stage-tools"><button id="predict" class="chip-button" aria-pressed="false" title="Predict algorithm decisions">Predict next</button><button id="cinema" class="chip-button" aria-pressed="false" title="Focus on the scene and playback">Cinema</button><button id="fullscreen" class="icon-btn fullscreen-btn" aria-label="Fullscreen simulation" title="Fullscreen">⛶</button></div></div>
+    <div class="canvas-wrap"><canvas id="scene" aria-label="Animated data structure"></canvas><div class="intro" id="intro" aria-hidden="true"><span>PLACE AI · LOGIC STUDIO</span><h2 id="introTitle">Bubble sort</h2><i></i></div><div id="operationCallout" class="operation-callout"><span id="eventDot"></span><span id="eventText">Initialize the original input</span></div></div>
+    <div class="scene-legend" aria-label="Visualization legend"><span><i class="active-ring"></i> Active operation</span><span><i class="done-ring"></i> Processed / settled</span><span><i class="value-dot"></i> Data value</span></div><div class="caption" id="caption"><div class="caption-top"><span class="caption-label">CURRENT OPERATION</span><button id="explainStep" class="text-btn" type="button">Explain this step</button></div><p id="message" aria-live="polite"></p><p id="whyStep" class="why-step" hidden></p></div>
+    <div id="question" class="question" hidden><div class="question-top"><strong>Predict the next step</strong><span class="score" id="score"></span></div><p id="questionText"></p><div id="answers" class="answers"></div><p id="feedback" aria-live="polite"></p><button id="reveal" class="primary" disabled>Reveal step</button></div>
+  </section>
+  <section id="compareStage" class="compare-stage" hidden aria-label="Side by side comparison">
+    <article class="compare-card" id="cardA"><div class="compare-title"><span>A</span><strong id="nameA"></strong><button class="small-btn" data-inspect="0">Inspect code</button></div><canvas id="sceneA" aria-label="Algorithm A animation"></canvas><p class="compare-message" id="msgA"></p><div class="metrics" id="metricsA"></div><div class="independent"><button data-side="0" data-delta="-1" aria-label="Previous step for A">‹ Previous</button><span id="stepA"></span><button data-side="0" data-delta="1" aria-label="Next step for A">Next ›</button></div></article>
+    <article class="compare-card" id="cardB"><div class="compare-title"><span>B</span><strong id="nameB"></strong><button class="small-btn" data-inspect="1">Inspect code</button></div><canvas id="sceneB" aria-label="Algorithm B animation"></canvas><p class="compare-message" id="msgB"></p><div class="metrics" id="metricsB"></div><div class="independent"><button data-side="1" data-delta="-1" aria-label="Previous step for B">‹ Previous</button><span id="stepB"></span><button data-side="1" data-delta="1" aria-label="Next step for B">Next ›</button></div></article>
+    <p class="comparison-note">Counts are traced operations, not measured running time. Both algorithms use the same initial input.</p>
+  </section>
+  <section class="transport-panel" aria-label="Execution playback">
+    <div class="timeline-row"><span id="stepCounter">Step 1 / 1</span><span id="operationCount"></span></div>
+    <input id="seek" type="range" min="0" max="1" value="0" aria-label="Seek execution step">
+    <div class="transport"><button id="restart" class="icon-btn" aria-label="Restart" title="Restart">↺</button><button id="prev" class="icon-btn" aria-label="Previous execution step" title="Previous step">|◀</button><button id="play" class="primary play-btn" aria-label="Play">▶</button><button id="next" class="icon-btn" aria-label="Next execution step" title="Next step">▶|</button><span id="timeInfo" class="transport-info">Step through execution</span><button id="voice" class="chip-button voice-toggle" aria-pressed="false" title="Narrate the trace in sync with playback"><span class="voice-wave" aria-hidden="true">▂▅▃</span> Tutor off</button></div>
+    <div class="chapters" id="chapters"></div>
+  </section>
+  <section class="coach-panel" aria-label="Voice tutor"><div class="coach-head"><div class="coach-emblem" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div><div><h2>Logic Coach</h2><p id="coachStatus" role="status">Ask about the current execution.</p></div><button id="mic" class="chip-button" type="button" title="Press to speak one command">Speak</button></div><p id="coachReply" aria-live="polite">Choose an explanation or ask about this example.</p><form id="coachForm"><input id="coachInput" aria-label="Ask Logic Coach" placeholder="e.g. Why this step?" maxlength="150" autocomplete="off"><button type="submit" class="primary">Ask</button></form><div class="coach-actions"><button data-command="explain" type="button">Why this step?</button><button data-command="complexity" type="button">Complexity</button><button data-command="concept" type="button">Concept</button><button data-command="result" type="button">Result</button><button data-command="quiz" type="button">Test me</button><label class="voice-choice">Voice <select id="voiceSelect" aria-label="Narration voice"><option value="">System default</option></select></label></div><p class="coach-note">Trace-aware tutor with supported commands. Speech recognition may use your browser’s speech service; microphone access is optional.</p></section><section class="lesson-map"><div class="lesson-map-head"><div><span class="caption-label">LEARNING PATH</span><h2 id="mentalTitle">Algorithm intuition</h2></div><button id="practiceOpen" class="chip-button">Quick check</button></div><p id="mentalModel"></p><div class="pitfall" id="pitfall"></div><div class="mastery" id="mastery"></div></section><div class="lesson-info"><div><span>Time complexity</span><strong id="timeComplexity"></strong></div><div><span>Space complexity</span><strong id="spaceComplexity"></strong></div><p id="lessonDesc"></p></div>
+ </section>
+ <aside class="right-area" aria-label="Execution inspector">
+  <section class="panel source-panel"><div class="panel-header"><h2 id="sourceTitle">C++ Source</h2><span id="language" class="language">C++ · equivalent</span></div><div id="source" class="code" aria-label="C++ source with active line"></div></section>
+  <section class="panel"><div class="panel-header"><h2>Pseudocode</h2><span class="language">LOGIC</span></div><div id="pseudo" class="code pseudo" aria-label="Pseudocode with active instruction"></div></section>
+  <section class="panel state-panel"><div class="panel-header"><h2>Live Execution State</h2><span class="live-label"><i></i>STEP TRACE</span></div><dl id="variables" class="variables"></dl><div id="condition" class="condition" hidden></div><div id="runtime" class="runtime"></div></section>
+  <div id="nextAction" class="next-action"><b>Next:</b> <span id="nextText">Initialize</span></div>
+  <section class="panel trace-panel"><div class="panel-header"><h2>Execution history</h2><span class="language" id="traceCount"></span></div><div id="history" class="history"></div></section>
+ </aside>
+</main>
+<dialog id="quizDialog" aria-labelledby="quizTitle"><div class="quiz-head"><h2 id="quizTitle">Quick check</h2><button type="button" id="quizClose" class="icon-btn" aria-label="Close quiz">×</button></div><p id="quizProgress"></p><h3 id="quizQuestion"></h3><div id="quizAnswers" class="answers"></div><p id="quizFeedback" aria-live="polite"></p><button type="button" id="quizNext" class="primary" disabled>Next question</button></dialog><footer><a href="/visualize">Back to DSA topics</a><span>Space: play or pause · ← / →: previous/next</span><a href="/logic-studio/guide.html">Execution guide</a></footer>
+<script src="/logic-studio/engine.js"></script><script src="/logic-studio/renderer.js"></script><script src="/logic-studio/interpreter.js"></script><script src="/logic-studio/coach.js"></script><script src="/logic-studio/app.js"></script>
+</body></html>

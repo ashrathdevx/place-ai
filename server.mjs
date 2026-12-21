@@ -86,6 +86,7 @@ const assets = new Map([
   ['/assets/node-wordmark-dark.png', 'image/png'],
   ['/assets/qr.js', 'text/javascript'],
 ]);
+const studioFiles = new Map([['/logic-studio','logic-studio/index.html'],['/logic-studio/index.html','logic-studio/index.html'],...['style.css','engine.js','renderer.js','interpreter.js','coach.js','app.js','guide.html'].map(name=>['/logic-studio/'+name,'logic-studio/'+name])]);
 const port = Number(process.env.PORT ?? 4173);
 const host = process.env.HOST ?? '127.0.0.1';
 const api = process.env.DATABASE_URL ? await import('./judge/api.mjs') : null;
@@ -164,7 +165,8 @@ createServer(async (req, res) => {
   const missing = challenge && !catalogBySlug.has(challenge);
   const parts = path.split('/');
   const vendor = vendorPath.test(path) && !parts.some(part => part === '.' || part === '..');
-  const file = arena ? 'arena/index.html' : pages.has(path) ? 'index.html' : assets.has(path) ? path.slice(1) : vendor ? 'generated' + path.slice(7) : null;
+  const studio = studioFiles.get(path);
+  const file = studio ?? (arena ? 'arena/index.html' : pages.has(path) ? 'index.html' : assets.has(path) ? path.slice(1) : vendor ? 'generated' + path.slice(7) : null);
   if (!file) {
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('Page not found');
@@ -173,7 +175,7 @@ createServer(async (req, res) => {
   try {
     const data = await readFile(new URL(file, import.meta.url));
     res.writeHead(missing ? 404 : 200, {
-      'Content-Type': (assets.get(path) ?? (vendor ? types[path.split('.').pop()] ?? 'application/octet-stream' : 'text/html')) + '; charset=utf-8',
+      'Content-Type': (assets.get(path) ?? (studio ? (types[studio.split('.').pop()] ?? 'text/html') : vendor ? types[path.split('.').pop()] ?? 'application/octet-stream' : 'text/html')) + '; charset=utf-8',
       'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff',
       'Referrer-Policy': 'same-origin',
