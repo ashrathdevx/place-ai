@@ -115,7 +115,7 @@ export function ProfileDropdown() {
           <span className="profile-menu-badge">LOCAL</span>
         </div>
         <ul className="profile-menu-list">
-          <li><a data-view-start href="/profile/edit" onClick={() => close()}><User />My profile<ArrowUpRight className="profile-menu-arrow" /></a></li>
+          <li><a data-view-start href="/profile" onClick={() => close()}><User />My profile<ArrowUpRight className="profile-menu-arrow" /></a></li>
           <li><button type="button" onClick={() => go('compiler')}><Code2 />Compiler language<span className="profile-menu-badge">{choices[language]}</span><ChevronRight className="profile-menu-arrow" /></button></li>
           <li><button type="button" onClick={() => go('privacy')}><FileText />Privacy &amp; usage<ChevronRight className="profile-menu-arrow" /></button></li>
         </ul>
@@ -136,7 +136,7 @@ export function ProfileDropdown() {
         </>}
         {view === 'privacy' && <>
           <p>Your editable profile and preferences are stored in this browser. The Arena sends submitted code to the local Node server for judging.</p>
-          <p>Use My profile to edit your local preferences. This workspace has no account sign-in or sign-out.</p>
+          <p>Use My profile to view your learning progress and edit your local preferences. This workspace has no account sign-in or sign-out.</p>
           <a href="/profile/edit" onClick={() => close()}>Manage profile settings</a>
         </>}
       </div>}

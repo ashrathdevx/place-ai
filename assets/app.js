@@ -5,6 +5,7 @@ import { renderPlacement } from './placement.js';
 import * as themeController from './theme.js';
 import { lessons, renderDsaNotes } from './dsa-notes.js';
 import { openProfileSettings } from './profile-settings.js';
+import {mountProfile,mountUniverse} from './universe-dashboard.js';
 import { branches, starterListings, platforms } from './data.js';
 import {studioConceptFor,classicURL,mountIntegratedStudio} from '/logic-studio/integration.js';
 
@@ -124,7 +125,7 @@ function home() {
   main.innerHTML = '<section class="wrap page node-home" aria-labelledby="node-home-title">' +
     '<div class="node-home-daily"><h1 id="node-home-title">Today in Place AI</h1></div>' +
     '<div class="node-home-streak"><p role="status">Loading your practice streak.</p></div>' +
-    '<div class="node-home-links"><a href="/login">Sign in</a><a href="/landing">Back to landing page '+icon('up')+'</a></div></section>';
+    '<div class="node-home-links"><a href="/profile">My learning profile</a><a href="/profile?tab=saved">Saved examples</a><a href="/login">Sign in</a><a href="/landing">Back to landing page '+icon('up')+'</a></div></section>';
   const daily = main.querySelector('.node-home-daily');
   void import('/assets/home-daily.js').then(({mountDailyWorkspace}) => {
     if (daily.isConnected) mountDailyWorkspace(daily);
@@ -140,6 +141,7 @@ function home() {
 
 function visualize() {
   const query = new URLSearchParams(location.search);
+  if(!query.has('topic')&&!query.has('concept')&&!query.has('group')&&!query.has('mode')&&!query.has('input')&&query.get('view')!=='catalog'){mountUniverse(main);return;}
   const cinematic = studioConceptFor(query);
   if(cinematic){
     main.innerHTML='<p class="wrap page" role="status">Loading visualization…</p>';
@@ -158,7 +160,7 @@ function visualize() {
   style.href = '/assets/visual-workspace.css';
   document.head.append(style);
   main.innerHTML = '<p class="wrap page" role="status">Loading the visualization workspace…</p>';
-  const focusedBfs = query.get('topic') === 'bfs' && !['lab','input','mode'].some(key => query.has(key));
+  const focusedBfs = query.get('topic') === 'bfs' && !['lab','input','mode','saved','resume','replay','view'].some(key => query.has(key));
   const workspace = focusedBfs
     ? import('./visual-bfs.js').then(({mountBfs}) => mountBfs(main))
     : import('./visual-workspace.js').then(({mountVisualWorkspace}) => mountVisualWorkspace(main));
@@ -258,6 +260,7 @@ const pages = {
   '/learn': ['Data Structures and Algorithms', () => renderDsaNotes(main,html)],
   '/placements': ['Placement', () => renderPlacement(main,dialog,{html,icon})],
   '/marketplace': ['Student Marketplace', marketplace],
+  '/profile': ['My profile', () => mountProfile(main,state.profile,profileUI)],
   '/profile/edit': ['Profile settings', () => openProfileSettings(main,state,profileUI,save)],
 };
 const [title, render] = pages[route] ?? pages['/landing'];

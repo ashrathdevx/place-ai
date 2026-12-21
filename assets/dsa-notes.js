@@ -196,6 +196,7 @@ export function renderDsaNotes(main,escape) {
     definitions(id,theory,escape) + worked(id,example,escape) +
     '<details><summary>Self-check: ' + escape(question) + '</summary><p>' + escape(answer) + '</p></details>' +
     '<nav class="actions dsa-note-actions" aria-label="Lesson navigation"><a class="button" href="/visualize?topic=' + visualizationFor[id] + '">Open Visualizer</a>' +
+    '<a class="button secondary" href="/profile?tab=saved">My notebook</a>' +
     (practice ? '<a class="button secondary" href="' + practice + '">Try a practice problem</a>' : '') +
     (index > 0 ? '<a class="button secondary" href="' + link(lessons[index-1]) + '">Previous topic</a>' : '') +
     (index < lessons.length-1 ? '<a class="button secondary" href="' + link(lessons[index+1]) + '">Next topic</a>' : '') +

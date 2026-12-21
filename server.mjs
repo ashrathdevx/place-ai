@@ -6,7 +6,7 @@ import { catalogBySlug, fallbackCatalog } from './judge/public-catalog.mjs';
 import { handlePlacementFeed } from './placement-feed.mjs';
 import { handleEvidence } from './evidence/connectors.mjs';
 
-const pages = new Set(['/home', '/login', '/visualize', '/learn', '/placements', '/marketplace', '/profile/edit']);
+const pages = new Set(['/home', '/login', '/visualize', '/learn', '/placements', '/marketplace', '/profile', '/profile/edit']);
 const assets = new Map([
   ['/assets/app.js', 'text/javascript'],
   ['/assets/page-loader-start.js', 'text/javascript'],
@@ -74,6 +74,10 @@ const assets = new Map([
   ['/assets/profile-menu.css', 'text/css'],
   ['/assets/sky-toggle.css', 'text/css'],
   ['/assets/profile-settings.js', 'text/javascript'],
+  ['/assets/learning-universe.js', 'text/javascript'],
+  ['/assets/universe-dashboard.js', 'text/javascript'],
+  ['/assets/universe-dashboard.css', 'text/css'],
+  ['/assets/save-example-ui.js', 'text/javascript'],
   ['/assets/mark.svg', 'image/svg+xml'],
   ['/assets/place-ai-logo.png', 'image/png'],
   ['/assets/node-icon.svg', 'image/svg+xml'],
@@ -148,8 +152,8 @@ createServer(async (req, res) => {
   }
   // Keep legacy bookmarks useful without serving retired feature pages.
   let replacement;
-  if (['/profile','/proof','/proof/demo','/skill-passport','/passport','/sample-passport','/sample-skill-passport'].includes(path)) {
-    replacement = path === '/profile' ? '/profile/edit' : '/visualize';
+  if (['/proof','/proof/demo','/skill-passport','/passport','/sample-passport','/sample-skill-passport'].includes(path)) {
+    replacement = path === '/passport' || path === '/skill-passport' ? '/profile?tab=passport' : '/visualize';
   } else if (path === '/practice') {
     replacement = new URL(req.url,'http://localhost').searchParams.get('view') === 'debugging' ? '/learn' : '/arena/solve';
   } else if (path === '/arena/decode' || /^\/decode(?:\/|$)/.test(path) || /^\/arena\/problems\/decode-/.test(path)) {

@@ -1,3 +1,5 @@
+import {learningStore,requestedEntry,TRACE_VERSION,activeClock} from './learning-universe.js';
+import {openSaveExample} from './save-example-ui.js';
 import {alternateDiagram,formatOptions,formatLabel,formatHint,formatThumbnail,selectedFormat,graphLayers} from './visual-formats.js';
 import {createVisualExample,visualStyles,styleId} from './visual-generator.js';
 import {growthSizes} from './visual-foundations.js';
@@ -478,6 +480,8 @@ function showTopicGroup(main,[label,sources]){
 export function mountVisualWorkspace(main) {
   document.body.classList.add('vw-route');
   const query=new URLSearchParams(location.search);
+  const savedEntry=requestedEntry(query);let openSaved=query.has('saved')?savedEntry:null;
+  let localSession=learningStore.newId(),localClock=activeClock(),seenSteps=new Set([0]),restoring=false;
   const group=!query.has('topic')&&catalogGroups.find(([, ,slug])=>slug===query.get('group'));
   if(group){showTopicGroup(main,group);return;}
   const isCatalog=q=>!q.has('topic')&&!q.has('input')&&!['binary-replay','generate'].includes(q.get('mode'));
@@ -534,7 +538,9 @@ export function mountVisualWorkspace(main) {
   const halt=()=>{playing=false;clearTimeout(timer);timer=null;};
   const status=msg=>$('.vw-status').textContent=msg;
   const haltOther=()=>{otherPlaying=false;clearTimeout(otherTimer);otherTimer=null;};
-  const ready=()=>{halt();haltOther();step=0;otherStep=0;treePrompt=false;treeFeedback='';};
+  const ready=()=>{halt();haltOther();step=0;otherStep=0;treePrompt=false;treeFeedback='';localSession=learningStore.newId();localClock=activeClock();seenSteps=new Set([0]);};
+  const capture=()=>({kind:'classic',version:TRACE_VERSION,topic:topic.id,label:topic.title+(compare?' vs '+compare.title:''),args:[...args],style:visualStyle,language,format:activeLayout||'',compare:compare?.id||'',independent,indices:[step,independent?otherStep:Math.min(step,Math.max(0,other.length-1))],lengths:[frames.length,...(other.length?[other.length]:[])],speed:pace,visited:[[...seenSteps]]});
+  const captureActivity=()=>{if(!restoring&&!library&&frames.length){seenSteps.add(Math.min(step,frames.length-1));learningStore.recordSession(localSession,capture(),{completed:seenSteps.size===frames.length&&step>=frames.length-1,seconds:localClock()});}};
   /* From Uiverse.io by gharsh11032000 - https://uiverse.io/gharsh11032000/selfish-owl-57
      MIT License, Copyright (c) gharsh11032000 (Harsh Gupta) */
   function renderCatalog(){
@@ -562,7 +568,7 @@ export function mountVisualWorkspace(main) {
 
   function catalog(push=false){
     ready();clearCode();labView='trace';library=true;focus=false;topic=defaultTopic;queryText='';search.value='';
-    if(push)history.pushState(null,'','/visualize');
+    if(push)history.pushState(null,'','/visualize?view=catalog');
     $('#binary-replay')?.remove();hideResults();render();
   }
   function pick(t,{push=true}={}){
@@ -625,7 +631,7 @@ export function mountVisualWorkspace(main) {
     layout.hidden=library;
     if(library){mountCatalogHeading();renderCatalog();return;}
     const i=topics.indexOf(topic), previous=topics[i-1], next=topics[i+1];
-    $('.vw-toolbar').innerHTML='<div><p class="vw-path"><a href="/visualize" data-catalog>← All topics</a> <span>/</span> '+esc(groups[topic.group])+'</p><h1 class="vw-topic" tabindex="-1">'+esc(topic.title)+'</h1><small>'+topic.difficulty+' · '+topic.minutes+' min</small></div><div class="vw-top-actions"><label class="vw-language">Language <select data-lesson-language>'+Object.entries(lessonLanguages).map(([id,label])=>'<option value="'+id+'"'+(id===language?' selected':'')+'>'+label+'</option>').join('')+'</select></label>'+(studioConceptFor(new URLSearchParams({topic:topic.id}))?'<a class="button small secondary" href="'+href(topic.id)+'">Animated visualizer</a>':'')+btn(focus?'Exit focus':'Focus view','focus','aria-pressed="'+focus+'"')+btn(progress[topic.id]?.book?'Bookmarked':'Bookmark','book','aria-pressed="'+Boolean(progress[topic.id]?.book)+'"')+'<details class="vw-topic-nav"><summary>Topic options</summary><div>'+(previous?'<a href="'+href(previous.id)+'" data-topic="'+previous.id+'">← '+esc(previous.title)+'</a>':'')+(next?'<a href="'+href(next.id)+'" data-topic="'+next.id+'">'+esc(next.title)+' →</a>':'')+btn(showTheory?'Hide lesson':'Show lesson','collapse')+'</div></details></div>';
+    $('.vw-toolbar').innerHTML='<div><p class="vw-path"><a href="/visualize" data-catalog>← All topics</a> <span>/</span> '+esc(groups[topic.group])+'</p><h1 class="vw-topic" tabindex="-1">'+esc(topic.title)+'</h1><small>'+topic.difficulty+' · '+topic.minutes+' min</small></div><div class="vw-top-actions"><label class="vw-language">Language <select data-lesson-language>'+Object.entries(lessonLanguages).map(([id,label])=>'<option value="'+id+'"'+(id===language?' selected':'')+'>'+label+'</option>').join('')+'</select></label>'+(studioConceptFor(new URLSearchParams({topic:topic.id}))?'<a class="button small secondary" href="'+href(topic.id)+'">Animated visualizer</a>':'')+btn('Save example','notebook-save')+'<a class="button small secondary" href="/profile?tab=saved">Notebook</a>'+btn(focus?'Exit focus':'Focus view','focus','aria-pressed="'+focus+'"')+btn(progress[topic.id]?.book?'Bookmarked':'Bookmark','book','aria-pressed="'+Boolean(progress[topic.id]?.book)+'"')+'<details class="vw-topic-nav"><summary>Topic options</summary><div>'+(previous?'<a href="'+href(previous.id)+'" data-topic="'+previous.id+'">← '+esc(previous.title)+'</a>':'')+(next?'<a href="'+href(next.id)+'" data-topic="'+next.id+'">'+esc(next.title)+' →</a>':'')+btn(showTheory?'Hide lesson':'Show lesson','collapse')+'</div></details></div>';
     page.dataset.live=String(topic.group==='basics'&&mode==='Explore');page.dataset.focus=String(focus);layout.dataset.collapsed=String(!showTheory);layout.dataset.panel=mobile;
     buttonState($('[data-action="panel-learn"]'),mobile==='learn');buttonState($('[data-action="panel-visual"]'),mobile==='visual');
     $('.vw-tabs').innerHTML=tabbar(panes,lessonTab,'lesson');
@@ -821,7 +827,7 @@ export function mountVisualWorkspace(main) {
     step=Math.min(last,Math.max(0,to));
     if(step>=frames.length-1&&!progress[topic.id]?.done)mark('done');
     if(step===last)halt();
-    renderFrame();
+    renderFrame();captureActivity();
   }
   function tick(){if(!playing)return;timer=setTimeout(()=>{move(step+1,false);tick();},750/pace);}
   function tickOther(){
@@ -895,6 +901,11 @@ export function mountVisualWorkspace(main) {
       case 'fit':zoom=1;renderFrame();$('.vw-canvas')?.scrollTo(0,0);break;
       case 'full':if(document.fullscreenElement)await document.exitFullscreen();else if($('.vw-visual').requestFullscreen)await $('.vw-visual').requestFullscreen();else {focus=!focus;render();status('Fullscreen is unavailable; use Focus for a wider view.');}break;
       case 'defaults':make(topic.defaults);break;
+      case 'notebook-save':{
+        if(labView==='code'){status('Switch to Visualize to save this trace. Supported custom code can be saved in the animated visualizer.');break;}
+        if(mode==='Generate Visual'&&!draftApplied){status('Play the generated example before saving.');break;}
+        halt();haltOther();openSaveExample(document,capture(),{entry:openSaved?.snapshot?.topic===topic.id?openSaved:null,onSaved:e=>{openSaved=e;status('Example saved to your notebook.');}});break;
+      }
       case 'save':{const value=readForm();trace(topic.run,topic.parse(...value));status(set('setup-'+topic.id,value)?'Saved on this device.':'Browser storage is unavailable.');break;}
       case 'restore':{const saved=read('setup-'+topic.id,null);if(!Array.isArray(saved)||saved.length!==2)throw Error('No saved setup for this topic.');make(saved);break;}
       case 'share':{const value=readForm();trace(topic.run,topic.parse(...value));const url=new URL(href(topic.id),location.origin);url.searchParams.set('input',value[0]);if(value[1]!=null)url.searchParams.set('target',value[1]);url.searchParams.set('style',visualStyle);if(!navigator.clipboard){status(url.href);break;}try{await navigator.clipboard.writeText(url.href);status('Visualization link copied. It includes your input values.');}catch{status(url.href);}break;}
@@ -1090,10 +1101,29 @@ export function mountVisualWorkspace(main) {
   });
   window.addEventListener('pagehide',()=>{halt();haltOther();if(!library){clearCode();renderFrame();}});
   window.addEventListener('pageshow',e=>{if(e.persisted&&!library)syncLab();});
-  if(query.has('input')&&!unknown){
+  if(savedEntry?.snapshot.kind==='classic'&&savedEntry.snapshot.topic===topic.id&&!unknown){
+    const s=savedEntry.snapshot;restoring=true;
+    try{
+      visualStyle=styleId(s.style);language=Object.hasOwn(lessonLanguages,s.language)?s.language:language;
+      activeLayout=s.format?selectedFormat(topic,s.format):null;mobile='visual';mode=s.compare?'Compare':'Explore';
+      compare=s.compare?compareOptions(topic).find(t=>t.id===s.compare)||null:null;
+      if(s.compare&&!compare)throw Error('The saved comparison is no longer available.');
+      independent=s.independent;pace=s.speed;
+      make(s.args,compare);
+      const compatible=s.version===TRACE_VERSION&&s.lengths[0]===frames.length&&(!compare||s.lengths[1]===other.length);
+      if(compatible&&!savedEntry.replay){
+        if(s.visited?.[0])seenSteps=new Set([0,...s.visited[0].filter(x=>x<frames.length)]);
+        if(!query.has('saved'))localSession=savedEntry.id;
+        otherStep=Math.max(0,Math.min(other.length-1,s.indices[1]||0));move(s.indices[0]||0);
+      }
+      if(!compatible)status('Saved input restored; trace version changed, so execution starts at the beginning.');
+    }catch(e){render();status('Could not restore saved example. '+e.message);}
+    finally{restoring=false;localClock=activeClock();}
+  }else if(query.has('input')&&!unknown){
     mobile='visual';
     try{make([query.get('input'),query.get('target')]);}catch(e){render();status('Shared input wasn’t loaded. '+e.message);}
   }else render();
+  if(!savedEntry&&(query.has('saved')||query.has('resume')||query.has('replay'))&&!unknown&&!library)status('This saved example is not available in this browser.');
   if(unknown)$('.vw-catalog').insertAdjacentHTML('beforebegin','<p class="vw-not-found" role="status">That topic wasn’t found. Pick a topic from the library below.</p>');
   mountBinaryReplay(main);
 }
