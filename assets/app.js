@@ -141,7 +141,7 @@ function home() {
 
 function visualize() {
   const query = new URLSearchParams(location.search);
-  if(!query.has('topic')&&!query.has('concept')&&!query.has('group')&&!query.has('mode')&&!query.has('input')&&query.get('view')!=='catalog'){mountUniverse(main);return;}
+  if(query.get('view')==='universe'&&!query.has('topic')&&!query.has('concept')&&!query.has('group')&&!query.has('mode')&&!query.has('input')){mountUniverse(main);return;}
   const cinematic = studioConceptFor(query);
   if(cinematic){
     main.innerHTML='<p class="wrap page" role="status">Loading visualization…</p>';

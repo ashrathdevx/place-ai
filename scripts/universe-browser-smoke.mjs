@@ -20,6 +20,9 @@ try{
  const page=await browser.newPage({viewport:{width:1440,height:1000},reducedMotion:'reduce'});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  const go=async path=>{await page.goto(origin+path);await page.locator('#main').waitFor();await page.waitForFunction(()=>!document.querySelector('#place-page-loader')||document.querySelector('#place-page-loader')?.hidden,undefined,{timeout:15000}).catch(()=>{});};
+ await go('/visualize');await page.getByRole('heading',{name:'Data Structures and Algorithms',exact:true}).waitFor();await page.locator('.vw-flip-card').first().waitFor();assert.equal(await page.locator('.vw-flip-card').count(),6);
+ await go('/visualize?view=catalog');await page.locator('.vw-flip-card').first().waitFor();assert.equal(await page.locator('.vw-flip-card').count(),6);
+ await go('/visualize?view=universe');await page.getByRole('heading',{name:'DSA Universe',exact:true}).waitFor();
  await go('/profile');await page.getByRole('heading',{name:'Profile',exact:true}).waitFor();assert.equal(await page.getByRole('heading',{name:'Learning progress'}).count(),1);
  await page.getByRole('link',{name:'DSA Universe',exact:true}).click();await page.getByRole('heading',{name:'DSA Universe',exact:true}).waitFor();
  await page.getByRole('button',{name:/Sorting.*mastered/}).click();await page.getByRole('link',{name:/Bubble sort/}).click();
