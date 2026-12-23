@@ -183,9 +183,15 @@ export function openProfileSettings(main,state,ui,save) {
       else button.removeAttribute('aria-current');
     }
   };
+  const requested = new URLSearchParams(location.search).get('section');
+  if(profileSections.some(([key])=>key===requested)) activate(requested);
   navigation.onclick = event => {
     const button = event.target.closest('[data-settings-section]');
-    if (button) activate(button.dataset.settingsSection);
+    if (button) {
+      activate(button.dataset.settingsSection);
+      const url=new URL(location.href); url.searchParams.set('section',button.dataset.settingsSection);
+      history.replaceState(history.state,'',url);
+    }
   };
   const photo = main.querySelector('#photo-file');
   const remove = main.querySelector('#remove-photo');
