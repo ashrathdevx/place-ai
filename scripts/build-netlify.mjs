@@ -33,7 +33,7 @@ for(const file of [
   'app.js','dsa-notes.js','visual-engine.js','visual-bfs.js','visual-language.js','visual-lessons.js','visual-foundations.js','visual-code.js','visual-scenarios.js','visual-registry.js','visual-workspace.js','visual-generator.js','visual-formats.js','viz-style-midnight.png','viz-style-blueprint.png','viz-style-notebook.png','viz-style-arcade.png','visual-workspace.css','mascot.js','knot-scene.js','mascot.css','sort-preview.js',
   'binary-round.js','binary-replay.js','data.js','placement.js','placement-data.js','placement.css',
   'site.css','glass-navigation.css','glass-navigation.js','glass-home.js','tokens.css','theme.js',
-  'page-loader-start.js','page-loader.css','profile-menu.js','profile-menu.css','sky-toggle.css','profile-settings.js','learning-universe.js','universe-dashboard.js','universe-dashboard.css','save-example-ui.js','mark.svg','place-ai-logo.png','node-icon.svg','node-brand.css','node-wordmark.png','node-wordmark-dark.png','node-home.css','node-home-maple.jpg','node-login.css','place-typography.css'
+  'page-loader-start.js','page-loader.css','profile-menu.js','profile-menu.css','sky-toggle.css','profile-settings.js','learning-universe.js','universe-dashboard.js','universe-dashboard.css','contribution-skyline.js','save-example-ui.js','mark.svg','place-ai-logo.png','node-icon.svg','node-brand.css','node-wordmark.png','node-wordmark-dark.png','node-home.css','node-home-maple.jpg','node-login.css','place-typography.css'
 ]) await copy('assets/'+file)
 try{await copy('assets/knot-intro.mp3')}catch(error){if(error.code!=='ENOENT')throw error}
 
