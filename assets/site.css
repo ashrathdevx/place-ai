@@ -917,3 +917,30 @@ dialog::backdrop { backdrop-filter: blur(6px); }
   .dsa-note-sidebar { display: none; border-inline-end: 0; border-bottom: 1px solid var(--note-rule); border-radius: 0; padding-block: 14px; }
   .dsa-note-reader.is-note-list-open .dsa-note-sidebar { display: block; }
 }
+
+/* Profile Studio settings — preserve the global theme, align with the profile. */
+.profile-settings .settings-title h1 { letter-spacing:-.045em; font-weight:740; }
+.profile-settings .settings-layout { gap:22px; }
+.profile-settings .settings-sidebar,.profile-settings .settings-card { border-radius:17px; }
+.profile-settings .settings-sidebar nav { padding:10px;gap:5px; }
+.profile-settings .settings-sidebar nav button { border-radius:10px;padding:12px;min-height:48px; }
+.profile-settings .settings-sidebar nav button:focus-visible,.profile-settings .settings-card :is(input,textarea,select,button):focus-visible { outline:2px solid #8ec5fc;outline-offset:2px; }
+.profile-settings .settings-identity { padding:20px 16px; }
+.profile-settings .settings-identity .avatar { border-radius:50%; }
+.profile-settings .settings-card header { padding:24px 26px; }
+.profile-settings .settings-card header h2 { letter-spacing:-.025em; }
+.profile-settings .settings-body { padding:26px; }
+.profile-settings .settings-card :is(input:not([type=checkbox]),textarea,select) { border-radius:10px; }
+.profile-settings .settings-card footer { padding:18px 26px; }
+:root[data-theme=dark] .profile-settings .settings-sidebar,
+:root[data-theme=dark] .profile-settings .settings-card { background:#111113;border:1px solid #2b2b30; }
+:root[data-theme=dark] .profile-settings .settings-sidebar nav button[aria-current] { background:#2a2028;border-color:#513c47;color:#ffabb8; }
+:root[data-theme=dark] .profile-settings .settings-card footer { background:#17171b;border-color:#2b2b30; }
+:root[data-theme=dark] .profile-settings :is(.photo-settings,.resume-settings) { background:#19191d;border-color:#33333b; }
+@media(max-width:740px) {
+ .profile-settings .settings-layout { gap:12px; }
+ .profile-settings .settings-sidebar nav { display:grid;grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .profile-settings .settings-sidebar nav button { min-width:0;gap:7px;font-size:12px;padding:10px 8px; }
+ .profile-settings .settings-sidebar nav button span { overflow-wrap:anywhere; }
+ .profile-settings .settings-card header,.profile-settings .settings-body,.profile-settings .settings-card footer { padding-inline:16px; }
+}
