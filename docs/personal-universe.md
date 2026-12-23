@@ -1,6 +1,6 @@
 # Personal DSA Universe — review build
 
-This branch unifies the profile with the ordinary Visualize navigation. It retains the original catalogue at /visualize?view=catalog and all normal topic routes. The new universe links to all 22 existing cinematic simulations.
+The ordinary Visualize navigation opens the original six-card catalogue at /visualize (also available at /visualize?view=catalog). The DSA Universe remains available at /profile?tab=universe and /visualize?view=universe. All normal topic routes are preserved. The new universe links to all 22 existing cinematic simulations.
 
 ## Implemented in the local-first review
 - Profile overview: identity, real activity, six/weekly heatmap metrics, real progress and resume preview.
