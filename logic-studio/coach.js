@@ -25,7 +25,7 @@ const lessons={
  dp:['Reuse the solved subproblems','Each Fibonacci entry depends only on the two previous entries, so no repeated recursion is required.','Initialize the base entries before using the recurrence.']
 };
 const stringify=v=>v===undefined?'not defined':v===null?'none':Array.isArray(v)?'['+v.join(', ')+']':typeof v==='object'?JSON.stringify(v):String(v);
-function guide(t){return lessons[t?.meta?.key]||['Read the execution trace','Every highlighted statement is evaluated by the supported interpreter; the inspector records its live variables.','Check conditions and indices. Unsupported C++ features are rejected.'];}
+function guide(t){return t?.meta?.guide||lessons[t?.meta?.key]||['Read the execution trace','Every highlighted statement is evaluated by the supported interpreter; the inspector records its live variables.','Check conditions and indices. Unsupported C++ features are rejected.'];}
 function explain(t,f){if(!t||!f)return {why:'Run an example to begin.',spoken:'Run an example to begin.',change:''};let reason='',invariant=guide(t)[1];
  if(f.op==='start')reason=invariant;
  else if(f.condition)reason=f.condition.expression+' evaluates to '+f.condition.result+'. '+(f.condition.result?'The highlighted condition holds.':'The highlighted condition does not hold.')+' Follow the corresponding branch.';
@@ -55,7 +55,7 @@ function intent(value){const s=String(value).trim().toLowerCase().replace(/[?!.,
 }
 function makeQuiz(t){if(!t)return [];let qs=[];const predicted=t.frames.filter(f=>f.prediction);for(let f of predicted){const p=f.prediction;if(qs.some(q=>q.question===p.question))continue;qs.push({question:'At step '+(f.stepId+1)+': '+p.question,options:p.options.map(String),answer:String(p.answer),explanation:p.explanation,step:f.stepId-1});if(qs.length>=2)break;}
  let final=t.frames.at(-1), n=final.metrics.operations;let options=[n,n+1,n+2,n>0?n-1:n+3].map(String);qs.push({question:'How many traced operations does this example perform?',options,answer:String(n),explanation:'The result frame records '+n+' operations (not elapsed time).',step:t.frames.length-1});
- const lesson=lessons[t.meta?.key];
+ const lesson=t.meta?.guide||lessons[t.meta?.key];
  if(lesson){
   const alternatives=Object.entries(lessons).filter(([key])=>key!==t.meta.key).map(([,value])=>value);
   for(const [index,question] of [[1,'Which principle explains this algorithm?'],[2,'Which precaution is relevant to this concept?']]){

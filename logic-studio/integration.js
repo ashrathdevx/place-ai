@@ -1,14 +1,9 @@
-import {learningStore,requestedEntry,TRACE_VERSION,activeClock} from '../assets/learning-universe.js';
+import {learningStore,requestedEntry,TRACE_VERSION,activeClock,CONCEPTS} from '../assets/learning-universe.js';
 import {openSaveExample} from '../assets/save-example-ui.js';
+import {registerLessonTraces} from './lesson-traces.js';
 // Route the cinematic simulations through the existing Visualize navigation.
-const topicMap=Object.freeze({
-  arrays:'array',bubble:'sort',insertion:'insertion',merge:'merge',
-  'linear-search':'linear','binary-search':'search',
-  stack:'stack',queue:'queue','linked-list':'linked',
-  inorder:'tree',preorder:'preorder',postorder:'postorder',
-  bfs:'graph',dfs:'dfs',dijkstra:'dijkstra',pointers:'memory',heap:'heap',hash:'hash'
-});
-const concepts=new Set([...Object.values(topicMap),'selection','quick','recursion','dp']);
+const topicMap=Object.freeze(Object.fromEntries(Object.entries(CONCEPTS).filter(([,v])=>v[1]).map(([key,v])=>[v[1],key])));
+const concepts=new Set(Object.keys(CONCEPTS));
 const classicTopic=Object.freeze(Object.fromEntries(Object.entries(topicMap).map(([topic,concept])=>[concept,topic])));
 const legacyParameters=['input','target','mode','lab','format','round','guesses','style'];
 export function studioConceptFor(query){
@@ -70,6 +65,7 @@ export async function mountIntegratedStudio(main,initial){
   surface.querySelector('footer')?.querySelector('a[href="/visualize"]')?.remove();
   root.append(style,surface);
   await import('/logic-studio/engine.js');
+  registerLessonTraces(window.LogicEngine);
   await Promise.all(['/logic-studio/renderer.js','/logic-studio/interpreter.js','/logic-studio/coach.js'].map(specifier=>import(specifier)));
   await import('/logic-studio/app.js');
   if(typeof window.mountLogicStudio!=='function')throw Error('Visualizer controller did not load');
