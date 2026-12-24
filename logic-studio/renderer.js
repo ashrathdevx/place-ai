@@ -79,10 +79,65 @@ function interpolate(it,next,prev,t,view,active){
  let u=ease(t),jump=0;if(active&&Math.abs(a.x-b.x)>8&&Math.abs(a.y-b.y)<5&&['sort','search','hash','dp','code'].includes(view))jump=(a.x<b.x?-55:12)*Math.sin(Math.PI*t);
  return {...b,x:lerp(a.x,b.x,u),y:lerp(a.y,b.y,u)+jump,s:lerp(a.s||b.s,b.s,u),h:lerp(a.h||b.h,b.h,u),r:b.r};
 }
+// Additional topic-specific cinematic scenes. Existing native scenes are unchanged.
+function lessonScene(view,f,t){
+ const a=f.items||[],active=new Set(f.active||[]),hot=id=>active.has(id);
+ function tile(v,x,y,w,h,highlight,empty=false,label=''){
+  let c=highlight?'#49dfff':empty?'#343b45':'#6a89c2';
+  ctx.save();if(highlight){ctx.shadowColor=c;ctx.shadowBlur=12*(.65+.35*Math.sin(Math.PI*t));}
+  rr(x-w/2,y-h/2,w,h,Math.min(8,h*.18),lg(x,y-h/2,x,y+h/2,highlight?['#244e68','#173147']:empty?['#171c23','#101318']:['#283945','#17212d']),c);
+  ctx.shadowBlur=0;text(v,x,y,Math.max(9,Math.min(19,h*.38,w*.4)),empty?'#7d8797':'#f5f7fb',750);
+  if(label)text(label,x,y+h/2+11,Math.min(11,w*.29),'#a5b5c5',600);
+  ctx.restore();
+ }
+ if(view==='growth'){
+   const values=a.map(x=>Number(x.v)||0),max=Math.max(1,...values),left=20,right=W-20,usable=Math.max(8,right-left),rowH=Math.min(91,(H-68)/Math.max(1,a.length));
+   const start=(H-rowH*a.length)/2;
+   a.forEach((it,i)=>{const y=start+i*rowH,c=COLORS[i%COLORS.length],w=usable*Math.log1p(values[i])/Math.log1p(max);let h=Math.max(10,Math.min(20,rowH*.24));
+    text(f.labels?.[i]||'Count',left,y,Math.min(13,W/28),'#b7c6d4',650,'left');
+    text(values[i].toLocaleString(),right,y,Math.min(15,W/27),'#f5f7fb',750,'right');
+    rr(left,y+17,usable,h,5,'#202630','#313b46');if(w>0)rr(left,y+17,Math.max(2,w),h,5,lg(left,0,left+Math.max(1,w),0,[mix(c,'#101620',.35),c]));
+    if(rowH>55)text(f.forms?.[i]||'',left,y+17+h+12,10,'#9cacc0',500,'left');
+   });
+   text('Log scale · exact counts above',W/2,H-15,11,'#a6b5c5',550);return true;
+ }
+ if(view==='matrix'){
+   let cols=f.cols||1,rows=Math.ceil(a.length/cols),side=Math.max(12,Math.min(64,(W-64)/Math.max(1,cols),(H-60)/Math.max(1,rows))),gap=Math.max(2,side*.10),x0=W/2-(cols-1)*side/2,y0=H/2-(rows-1)*side/2;
+   for(let c=0;c<cols;c++)text(f.headers?.[c]??c,x0+c*side,y0-side*.82,11,'#a9bbce');
+   for(let r=0;r<rows;r++)text(f.headers?.[r]??r,x0-side*.80,y0+r*side,11,'#a9bbce');
+   a.forEach((it,i)=>tile(it.v,x0+(i%cols)*side,y0+Math.floor(i/cols)*side,side-gap,side-gap,hot(it.id)));
+   text('Row × column',W/2,H-11,11,'#a6b5c5');return true;
+ }
+ if(view==='pascal'){
+   const rows=f.rows||[],max=Math.max(1,rows.at(-1)?.length||1),side=Math.max(9,Math.min(44,(W-36)/max,(H-48)/Math.max(1,rows.length))),gap=Math.max(2,side*.12),y0=H/2-(rows.length-1)*side/2;
+   if(!a.length){text('Build Pascal’s triangle',W/2,H*.50,15,'#b8c8d8');return true;}
+   let n=0;rows.forEach((row,r)=>row.forEach((v,c)=>{let it=a[n++];tile(v,W/2+(c-(row.length-1)/2)*side,y0+r*side,side-gap,side-gap,hot(it.id));}));
+   text('Pascal’s triangle · each row builds on the previous row',W/2,H-12,W<500?10:12,'#a6b5c5');return true;
+ }
+ if(view==='lifetime'){
+   let w=Math.min(152,(W-50)/2),h=Math.min(118,H*.42),y=H*.47;
+   a.forEach((it,i)=>{let x=W*(i? .75:.25),empty=it.v==='·';text(i?'Dynamic object':'Block-local object',x,y-h/2-17,Math.min(13,W/28),'#b2c3d4',650);tile(empty?'Empty':it.v,x,y,w,h,hot(it.id),empty);text(empty?'Not live':'Live object',x,y+h/2+17,11,empty?'#9ca6b4':'#7be0af');});
+   text('Object lifetime model',W/2,H-16,12,'#b0bdca');return true;
+ }
+ if(view==='ring'){
+   let n=a.length,r=Math.max(18,Math.min(W,H)*.31),size=Math.max(13,Math.min(53,2*Math.PI*r/Math.max(n,1)*.72)),cx=W/2,cy=H*.49;
+   ellipse(cx,cy,r,r,null,'#384b5c',1.3);
+   a.forEach((it,i)=>{let ang=i/n*Math.PI*2-Math.PI/2,x=cx+r*Math.cos(ang),y=cy+r*Math.sin(ang);tile(it.v,x,y,size,size,hot(it.id),it.v==='·');text(i,cx+(r+size*.7)*Math.cos(ang),cy+(r+size*.7)*Math.sin(ang),10,'#b4c1d0');});
+   text('Circular buffer',cx,cy-12,W<380?12:15,'#e0eef8',700);
+   text('front '+f.front+' · next '+f.next,cx,cy+12,Math.min(12,W/29),'#8dd8f0',650);return true;
+ }
+ if(view==='linked-map'){
+   let n=a.length,cols=Math.min(n,Math.max(3,Math.floor(W/95))),rows=Math.ceil(n/Math.max(cols,1)),dx=Math.min(112,(W-40)/Math.max(cols,1)),dy=Math.min(100,(H-55)/Math.max(rows,1)),w=Math.max(24,Math.min(60,dx*.56)),h=Math.min(44,dy*.5),p=a.map((it,i)=>({x:W/2+((i%cols)-(Math.min(cols,n-Math.floor(i/cols)*cols)-1)/2)*dx,y:H/2+(Math.floor(i/cols)-(rows-1)/2)*dy}));
+   for(let [u,v] of f.links||[]){let A=p[u],B=p[v];if(!A||!B)continue;let vx=B.x-A.x,vy=B.y-A.y,d=Math.max(1,Math.hypot(vx,vy)),ux=vx/d,uy=vy/d,from=[A.x+ux*w*.54,A.y+uy*h*.54],to=[B.x-ux*w*.54,B.y-uy*h*.54];arrow([from[0],from[1]-2], [to[0],to[1]-2],hot(a[u].id)?'#49dfff':'#7c98b6',1.5);if(f.back)arrow([to[0],to[1]+7],[from[0],from[1]+7],'#9a92e8',1.15);}
+   a.forEach((it,i)=>tile(it.v,p[i].x,p[i].y,w,h,hot(it.id),false,'Node '+i));
+   text(f.back?'Next and previous pointers':'Directed next pointers',W/2,H-14,12,'#a6b5c5');return true;
+ }
+ return false;
+}
 function render(canvas,view,f,prev=null,progress=1){
  if(!f)return;let rect=canvas.getBoundingClientRect();W=rect.width;H=rect.height;if(!W||!H)return;
  let dpr=Math.min(typeof devicePixelRatio==='undefined'?1:devicePixelRatio||1,2);let ww=Math.round(W*dpr),hh=Math.round(H*dpr);if(canvas.width!==ww||canvas.height!==hh){canvas.width=ww;canvas.height=hh;}ctx=canvas.getContext('2d');ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
- stage();let t=clamp(progress,0,1),arr=f.items||[],next=layout(view,f),old=layout(view,prev),active=f.active||[],done=f.done||[],seen=f.seen||[],visited=f.visited||[];
+ stage();let t=clamp(progress,0,1);if(lessonScene(view,f,t))return;let arr=f.items||[],next=layout(view,f),old=layout(view,prev),active=f.active||[],done=f.done||[],seen=f.seen||[],visited=f.visited||[];
  if(!arr.length){floor(H*.70,W*.34);text(view==='stack'?'Empty stack':view==='tree'?'Empty tree':view==='queue'?'Empty queue':'Empty structure',W/2,H*.58,16,'#a6afbc');return;}
  if(view==='graph'||view==='tree'){
   const pos={};arr.forEach(it=>{if(next[it.id])pos[it.id]=interpolate(it,next,old,t,view,active.includes(it.id));});

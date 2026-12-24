@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {createLearningStore,cleanSnapshot,TRACE_VERSION,conceptStatus,summary,recommendations,dayKey,daysEnding,entryURL,activeClock,CONCEPTS,WORLDS,CONNECTIONS} from '../assets/learning-universe.js';
 const memory=()=>{let m=new Map;return {getItem:k=>m.get(k)||null,setItem:(k,v)=>m.set(k,v)}};
 const fixture=()=>({kind:'studio',version:TRACE_VERSION,concept:'sort',mode:'learn',input:'18, 7, 4',extra:'',label:'Bubble sort',indices:[4],lengths:[12],visited:[[0,1,2,3,4]],speed:1});
-test('all 22 cinematic concepts are uniquely organized and connections are valid',()=>{
- assert.equal(Object.keys(CONCEPTS).length,22);assert.equal(new Set(WORLDS.flatMap(w=>w.concepts)).size,22);assert.deepEqual(WORLDS.flatMap(w=>w.concepts).sort(),Object.keys(CONCEPTS).sort());
+test('all 43 cinematic concepts are uniquely organized and connections are valid',()=>{
+ assert.equal(Object.keys(CONCEPTS).length,43);assert.equal(new Set(WORLDS.flatMap(w=>w.concepts)).size,43);assert.deepEqual(WORLDS.flatMap(w=>w.concepts).sort(),Object.keys(CONCEPTS).sort());
  for(const [a,b,why] of CONNECTIONS){assert.ok(WORLDS.find(w=>w.id===a));assert.ok(WORLDS.find(w=>w.id===b));assert.ok(why);}
 });
 test('notebook supports create, edit, duplicate, reopen and delete while preserving exact executed config',()=>{
@@ -52,6 +52,7 @@ test('active time ignores background and long idle intervals',()=>{
 });
 test('all curated simulation quizzes have sufficient valid questions for mastery', async()=>{
  await import('../logic-studio/engine.js');await import('../logic-studio/coach.js');
+ const {registerLessonTraces}=await import('../logic-studio/lesson-traces.js');registerLessonTraces(globalThis.LogicEngine);
  const {C,build}=globalThis.LogicEngine;
  for(const [key,c] of Object.entries(C)){
    const q=globalThis.LogicCoach.makeQuiz(build(key,c.input,c.extra));

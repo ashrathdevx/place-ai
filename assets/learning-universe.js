@@ -2,13 +2,13 @@
 export const LEARNING_KEY = 'place-learning-universe-v1';
 export const TRACE_VERSION = 1;
 export const WORLDS = [
-  {id:'foundation', label:'Foundations', color:'#A78BFA', xy:[13,23], concepts:['array','memory','recursion'], summary:'Indexing, memory and function calls.'},
-  {id:'searching', label:'Searching', color:'#60A5FA', xy:[40,14], concepts:['linear','search'], summary:'Find data and narrow the search space.'},
-  {id:'sorting', label:'Sorting', color:'#FBBF24', xy:[74,17], concepts:['sort','selection','insertion','merge','quick'], summary:'Reorder values using comparisons and swaps.'},
-  {id:'structures', label:'Linear structures', color:'#34D399', xy:[24,58], concepts:['linked','stack','queue'], summary:'Follow links and manage data in order.'},
+  {id:'foundation', label:'Foundations', color:'#A78BFA', xy:[13,23], concepts:['array','indexing','time-complexity','space-complexity','constraints','memory','object-lifetime','recursion'], summary:'Indexing, memory and function calls.'},
+  {id:'searching', label:'Searching', color:'#60A5FA', xy:[40,14], concepts:['linear','search','two-pointers','matrix-search'], summary:'Find data and narrow the search space.'},
+  {id:'sorting', label:'Sorting', color:'#FBBF24', xy:[74,17], concepts:['sort','selection','insertion','merge','quick','heap-sort'], summary:'Reorder values using comparisons and swaps.'},
+  {id:'structures', label:'Linear structures', color:'#34D399', xy:[24,58], concepts:['linked','list-reversal','doubly-linked-list','stack','queue','circular-queue','postfix','array-insert','array-delete'], summary:'Follow links and manage data in order.'},
   {id:'trees', label:'Trees & heaps', color:'#C084FC', xy:[53,47], concepts:['tree','preorder','postorder','heap'], summary:'Explore hierarchical data and priority.'},
-  {id:'graphs', label:'Graphs', color:'#38BDF8', xy:[79,58], concepts:['graph','dfs','dijkstra'], summary:'Traverse relationships and find shortest paths.'},
-  {id:'advanced', label:'Tables & DP', color:'#FB7185', xy:[52,83], concepts:['hash','dp'], summary:'Reuse results and map keys to efficient lookups.'}
+  {id:'graphs', label:'Graphs', color:'#38BDF8', xy:[79,58], concepts:['graph','dfs','dijkstra','adjacency'], summary:'Traverse relationships and find shortest paths.'},
+  {id:'advanced', label:'Tables & DP', color:'#FB7185', xy:[52,83], concepts:['hash','dp','prefix-sum','sliding-window','kadane','matrix-traversal','hourglass','combinations'], summary:'Reuse results and map keys to efficient lookups.'}
 ];
 export const CONNECTIONS = [
  ['foundation','searching','Arrays and indexing support search'], ['foundation','structures','Memory and links help explain linear structures'],
@@ -22,7 +22,14 @@ export const CONCEPTS = Object.freeze({
  selection:['Selection sort',null], insertion:['Insertion sort','insertion'], merge:['Merge sort','merge'], quick:['Quick sort',null],
  linked:['Linked list','linked-list'], stack:['Stack','stack'], queue:['Queue','queue'],
  tree:['BST inorder','inorder'], preorder:['Tree preorder','preorder'], postorder:['Tree postorder','postorder'], heap:['Min-heap','heap'],
- graph:['Graph BFS','bfs'], dfs:['Graph DFS','dfs'], dijkstra:['Dijkstra shortest paths','dijkstra'], hash:['Hash table','hash'], dp:['Dynamic programming',null]
+ graph:['Graph BFS','bfs'], dfs:['Graph DFS','dfs'], dijkstra:['Dijkstra shortest paths','dijkstra'], hash:['Hash table','hash'], dp:['Dynamic programming',null],
+ indexing:['Indexing','indexing'], 'time-complexity':['Time complexity','time-complexity'], 'space-complexity':['Space complexity','space-complexity'], constraints:['Input constraints','constraints'],
+ 'object-lifetime':['Stack, heap & lifetime','memory'], 'array-insert':['Array insertion','array-insert'], 'array-delete':['Array deletion','array-delete'],
+ 'prefix-sum':['Prefix sum','prefix-sum'], 'two-pointers':['Two pointers: pair sum','two-pointers'], 'sliding-window':['Sliding window','sliding-window'], kadane:['Kadane’s algorithm','kadane'],
+ 'heap-sort':['Heap sort','heap-sort'], 'list-reversal':['Reverse a linked list','list-reversal'], 'doubly-linked-list':['Doubly linked list','doubly-linked-list'],
+ 'circular-queue':['Circular buffer','circular-queue'], postfix:['Postfix expression evaluation','postfix'],
+ 'matrix-traversal':['Matrix traversal','matrix-traversal'], hourglass:['Hourglass sum','hourglass'], 'matrix-search':['Search a sorted matrix','matrix-search'],
+ adjacency:['Graph adjacency matrix','adjacency'], combinations:['Counting & combinations','combinations']
 });
 export const conceptURL = key => CONCEPTS[key]?.[1] ? '/visualize?topic='+CONCEPTS[key][1] : '/visualize?concept='+encodeURIComponent(key);
 export const statusLabels = {new:'Not started',learning:'Learning',revision:'Needs revision',mastered:'Mastered'};
@@ -33,6 +40,7 @@ const validId = x => typeof x === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(x);
 const time = x => Number.isFinite(x)&&x>=0&&x<=8.64e15 ? x : 0;
 const uid = () => globalThis.crypto?.randomUUID?.() ?? ('id-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));
 export const canonicalConcept = key => Object.hasOwn(CONCEPTS,key) ? key : Object.keys(CONCEPTS).find(k=>CONCEPTS[k][1]===key)??null;
+export const classicConcept = topic => Object.keys(CONCEPTS).find(k=>CONCEPTS[k][1]===topic)??null;
 export function cleanSnapshot(raw) {
   if (!raw || typeof raw!=='object') return null;
   const base={version:int(raw.version,100),kind:raw.kind==='classic'?'classic':'studio',label:short(raw.label,100),
@@ -125,7 +133,7 @@ export function createLearningStore(storage,{now=()=>Date.now(),zone=()=>undefin
       const t=now(),previous=data.sessions.find(e=>e.id===id);
       const entry={id,title:snapshot.label||'Learning session',notes:'',snapshot,created:previous?.created??t,updated:t,completed:completed||previous?.completed===true};
       data.sessions=[entry,...data.sessions.filter(e=>e.id!==id)].slice(0,30);
-      const key=snapshot.mode==='code'?null:canonicalConcept(snapshot.kind==='classic'?snapshot.topic:snapshot.concept);
+      const key=snapshot.mode==='code'?null:(snapshot.kind==='classic'?classicConcept(snapshot.topic):canonicalConcept(snapshot.concept));
       if(key){const p=data.progress[key]||{};data.progress[key]={...p,seen:t,completed:completed?t:p.completed||0};}
       const day=dayKey(t,zone()),a=data.activity[day]??{seconds:0,actions:0};
       data.activity[day]={seconds:Math.min(86400,a.seconds+int(seconds,45)),actions:Math.min(10000,a.actions+1)};

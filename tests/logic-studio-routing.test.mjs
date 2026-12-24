@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {topics} from '../assets/visual-registry.js';
 import {studioConceptFor,visualizerURL,classicURL} from '../logic-studio/integration.js';
 const q=s=>new URLSearchParams(s);
 test('normal topic routes select the corresponding visualizer concept',()=>{
@@ -18,7 +19,12 @@ test('all additional simulations are accessible inside Visualize',()=>{
   }
 });
 test('catalog, unsupported subjects, malformed topics and classic shared examples keep their existing routes',()=>{
-  for(const query of ['', 'group=arrays-search','topic=constraints','topic=memory','topic=matrix-search','topic=toString','concept=constructor','topic=bubble&view=classic','topic=binary-search&input=1,2,3&target=2','topic=bfs&lab=code','topic=arrays&mode=generate','topic=binary-search&mode=binary-replay','topic=merge&format=bars']){
+  for(const query of ['', 'group=arrays-search','topic=not-a-lesson','topic=toString','concept=constructor','topic=bubble&view=classic','topic=binary-search&input=1,2,3&target=2','topic=bfs&lab=code','topic=arrays&mode=generate','topic=binary-search&mode=binary-replay','topic=merge&format=bars']){
     assert.equal(studioConceptFor(q(query)),null,query);
   }
+});
+
+test('every catalogue wheel lesson opens its corresponding Logic Studio simulation',()=>{
+ for(const t of topics){const c=studioConceptFor(q('topic='+t.id));assert.ok(c,t.id);assert.equal(visualizerURL(c),'/visualize?topic='+t.id);assert.equal(studioConceptFor(q('topic='+t.id+'&view=classic')),null);}
+ assert.equal(studioConceptFor(q('topic=memory')),'object-lifetime');assert.equal(studioConceptFor(q('topic=pointers')),'memory');
 });
