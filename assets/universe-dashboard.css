@@ -187,3 +187,16 @@
 .pu-profile-studio .pu-preview-wrap{margin:15px 0}
 .pu-profile-studio .pu-world-detail{max-height:560px;overflow:auto;scrollbar-width:thin}
 @media(max-width:700px){.pu-profile-studio .pu-identity-person{align-items:center}.pu-profile-studio .pu-world-detail{max-height:none}.pu-profile-studio .pu-profile-actions{margin-top:0}}
+
+
+.pu-shell.pu-profile-studio{max-width:1240px;padding-top:26px}
+.pu-profile-studio .pu-page-head h1{font-size:clamp(26px,3vw,36px);letter-spacing:-.04em}
+.pu-profile-studio .pu-panel{border-radius:16px;box-shadow:none}
+.pu-profile-studio .pu-overview{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.pu-profile-studio .pu-overview>.pu-resume{border-inline-start:4px solid var(--pu-accent);background:linear-gradient(105deg,var(--pu-card),color-mix(in srgb,var(--pu-card) 92%,var(--pu-accent)));min-height:160px}
+.pu-profile-studio .pu-tabs{gap:4px;flex-wrap:wrap;overflow:visible;border:none;background:none;padding:0 0 12px}
+.pu-profile-studio .pu-tabs a{font-size:14px;padding:9px 12px;border-radius:9px}
+.pu-profile-studio .pu-tabs a[aria-current=page]{background:var(--pu-text);color:var(--pu-bg)}
+.pu-profile-studio .pu-kpis>div{border:0;background:transparent}
+.pu-profile-studio .pu-saved-mini{min-height:0}
+@media(max-width:720px){.pu-profile-studio .pu-tabs a{padding:8px;font-size:13px}.pu-profile-studio .pu-identity{position:static}}
