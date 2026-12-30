@@ -80,11 +80,15 @@ function interpolate(it,next,prev,t,view,active){
  return {...b,x:lerp(a.x,b.x,u),y:lerp(a.y,b.y,u)+jump,s:lerp(a.s||b.s,b.s,u),h:lerp(a.h||b.h,b.h,u),r:b.r};
 }
 // Additional topic-specific cinematic scenes. Existing native scenes are unchanged.
-function lessonScene(view,f,t){
+function lessonScene(view,f,t,prev){
  const a=f.items||[],active=new Set(f.active||[]),hot=id=>active.has(id);
  function tile(v,x,y,w,h,highlight,empty=false,label=''){
   let c=highlight?'#49dfff':empty?'#343b45':'#6a89c2';
-  ctx.save();if(highlight){ctx.shadowColor=c;ctx.shadowBlur=12*(.65+.35*Math.sin(Math.PI*t));}
+  ctx.save();if(highlight&&t<1){
+    const lift=Math.sin(Math.PI*t)*Math.min(6,h*.12);
+    y-=lift;
+  }
+  if(highlight){ctx.shadowColor=c;ctx.shadowBlur=12*(.65+.35*Math.sin(Math.PI*t));}
   rr(x-w/2,y-h/2,w,h,Math.min(8,h*.18),lg(x,y-h/2,x,y+h/2,highlight?['#244e68','#173147']:empty?['#171c23','#101318']:['#283945','#17212d']),c);
   ctx.shadowBlur=0;text(v,x,y,Math.max(9,Math.min(19,h*.38,w*.4)),empty?'#7d8797':'#f5f7fb',750);
   if(label)text(label,x,y+h/2+11,Math.min(11,w*.29),'#a5b5c5',600);
@@ -93,7 +97,7 @@ function lessonScene(view,f,t){
  if(view==='growth'){
    const values=a.map(x=>Number(x.v)||0),max=Math.max(1,...values),left=20,right=W-20,usable=Math.max(8,right-left),rowH=Math.min(91,(H-68)/Math.max(1,a.length));
    const start=(H-rowH*a.length)/2;
-   a.forEach((it,i)=>{const y=start+i*rowH,c=COLORS[i%COLORS.length],w=usable*Math.log1p(values[i])/Math.log1p(max);let h=Math.max(10,Math.min(20,rowH*.24));
+   a.forEach((it,i)=>{const y=start+i*rowH,c=COLORS[i%COLORS.length],w=usable*lerp(Math.log1p(Number(prev?.items?.[i]?.v)||0)/Math.log1p(Math.max(1,...(prev?.items||[]).map(x=>Number(x.v)||0))),Math.log1p(values[i])/Math.log1p(max),ease(t));let h=Math.max(10,Math.min(20,rowH*.24));
     text(f.labels?.[i]||'Count',left,y,Math.min(13,W/28),'#b7c6d4',650,'left');
     text(values[i].toLocaleString(),right,y,Math.min(15,W/27),'#f5f7fb',750,'right');
     rr(left,y+17,usable,h,5,'#202630','#313b46');if(w>0)rr(left,y+17,Math.max(2,w),h,5,lg(left,0,left+Math.max(1,w),0,[mix(c,'#101620',.35),c]));
@@ -103,6 +107,13 @@ function lessonScene(view,f,t){
  }
  if(view==='matrix'){
    let cols=f.cols||1,rows=Math.ceil(a.length/cols),side=Math.max(12,Math.min(64,(W-64)/Math.max(1,cols),(H-60)/Math.max(1,rows))),gap=Math.max(2,side*.10),x0=W/2-(cols-1)*side/2,y0=H/2-(rows-1)*side/2;
+   if(prev&&t<1&&f.active?.length===1&&prev.active?.length===1){
+     const start=prev.items.findIndex(v=>v.id===prev.active[0]),end=a.findIndex(v=>hot(v.id));
+     if(start>=0&&end>=0){
+       const x=x0+lerp(start%cols,end%cols,ease(t))*side,y=y0+lerp(Math.floor(start/cols),Math.floor(end/cols),ease(t))*side;
+       rr(x-side/2,y-side/2,side,side,7,'#49dfff77','#b3f4ff');
+     }
+   }
    for(let c=0;c<cols;c++)text(f.headers?.[c]??c,x0+c*side,y0-side*.82,11,'#a9bbce');
    for(let r=0;r<rows;r++)text(f.headers?.[r]??r,x0-side*.80,y0+r*side,11,'#a9bbce');
    a.forEach((it,i)=>tile(it.v,x0+(i%cols)*side,y0+Math.floor(i/cols)*side,side-gap,side-gap,hot(it.id)));
@@ -137,7 +148,7 @@ function lessonScene(view,f,t){
 function render(canvas,view,f,prev=null,progress=1){
  if(!f)return;let rect=canvas.getBoundingClientRect();W=rect.width;H=rect.height;if(!W||!H)return;
  let dpr=Math.min(typeof devicePixelRatio==='undefined'?1:devicePixelRatio||1,2);let ww=Math.round(W*dpr),hh=Math.round(H*dpr);if(canvas.width!==ww||canvas.height!==hh){canvas.width=ww;canvas.height=hh;}ctx=canvas.getContext('2d');ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
- stage();let t=clamp(progress,0,1);if(lessonScene(view,f,t))return;let arr=f.items||[],next=layout(view,f),old=layout(view,prev),active=f.active||[],done=f.done||[],seen=f.seen||[],visited=f.visited||[];
+ stage();let t=clamp(progress,0,1);if(lessonScene(view,f,t,prev))return;let arr=f.items||[],next=layout(view,f),old=layout(view,prev),active=f.active||[],done=f.done||[],seen=f.seen||[],visited=f.visited||[];
  if(!arr.length){floor(H*.70,W*.34);text(view==='stack'?'Empty stack':view==='tree'?'Empty tree':view==='queue'?'Empty queue':'Empty structure',W/2,H*.58,16,'#a6afbc');return;}
  if(view==='graph'||view==='tree'){
   const pos={};arr.forEach(it=>{if(next[it.id])pos[it.id]=interpolate(it,next,old,t,view,active.includes(it.id));});

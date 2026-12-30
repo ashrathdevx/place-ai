@@ -104,3 +104,13 @@ footer{max-width:1770px;margin:0 auto;padding:16px 22px;border-top:1px solid var
 .scene-legend{display:flex;align-items:center;gap:12px;padding:7px 12px;background:#090e13;border-top:1px solid #202933;font-size:11px;color:#b8c7d7;flex-wrap:wrap}.scene-legend span{display:inline-flex;align-items:center;gap:6px}.scene-legend i{display:inline-block;width:9px;height:9px;border-radius:50%}.scene-legend .active-ring{border:2px solid #49dfff;box-shadow:0 0 6px #49dfff55}.scene-legend .done-ring{background:#45d69a}.scene-legend .value-dot{background:linear-gradient(135deg,#b67bff,#2cd5b6)}
 .cinema-mode .workspace{display:block;max-width:1320px}.cinema-mode .left-area{border:0;padding:15px 20px}.cinema-mode .right-area,.cinema-mode .example-form,.cinema-mode .coach-panel,.cinema-mode .lesson-map,.cinema-mode .lesson-info{display:none!important}.cinema-mode .canvas-wrap{height:clamp(260px,calc(100dvh - 370px),650px)}.cinema-mode .stage-panel{scroll-margin-top:85px}.cinema-mode .caption p{font-size:18px}.cinema-mode .transport-panel{position:sticky;bottom:8px;z-index:10;box-shadow:0 -8px 45px #0009}.cinema-mode .operation-callout{font-size:15px}.cinema-mode .stage-head{background:#0a0d11}
 @media(max-width:600px){.scene-legend{font-size:10px;gap:8px}.cinema-mode .left-area{padding:8px}.cinema-mode .canvas-wrap{height:clamp(290px,calc(100dvh - 340px),520px)}.cinema-mode .caption p{font-size:14px}}
+
+
+.trace-inspect{margin-top:10px;color:#b7c9de;font-size:13px}
+.trace-inspect summary{cursor:pointer;width:fit-content;padding:6px 0}
+.trace-inspect>div{display:flex;flex-wrap:wrap;gap:6px;padding:6px 0}
+.trace-inspect>div>div{background:#161f2b;border:1px solid #37475a;border-radius:6px;padding:6px 9px;font:12px/1.45 monospace;overflow-wrap:anywhere}
+.trace-inspect>div>.selected-data{color:#98ecff;border-color:#49dfff}
+:where(summary,button,select,input,textarea,a):focus-visible{outline:3px solid #7be4ff;outline-offset:2px}
+.operation-callout{width:max-content;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.001ms!important;transition-duration:.001ms!important}}

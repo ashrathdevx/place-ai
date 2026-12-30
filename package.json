@@ -29,6 +29,7 @@
     "@fontsource-variable/jetbrains-mono": "5.2.8",
     "@types/node": "24.10.0",
     "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
     "esbuild": "0.25.12",
     "framer-motion": "12.23.24",
     "lucide-react": "1.86.0",

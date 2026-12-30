@@ -17,3 +17,6 @@ Read the eight sibling reports and the attached 40-section engineering assignmen
 |8–9 Release | Open. Review draft, verify authenticated staging and rollback, await authorized production release. |
 
 Next developer should run the full repository suite on a checkout. Local tests here used a subset fetched at the pinned GitHub commit. Update evidence by commit and leave missing coverage explicit.
+
+## Release candidate • December 30
+User authorized publication. Added data inspection, step-aware change and hint commands, animated matrix transitions and growth interpolation, reduced-motion and focus treatment. Seven targeted Node tests passed. Chromium used the integrated template locally at 390 and 1280 CSS pixels. Test operations include reset, forward, back and seek to end. Production is the Netlify static edition. Real code grading requires the Docker edition. Review GitHub Actions and Netlify deployment status against the final SHA before treating any older results in this directory as release evidence.
