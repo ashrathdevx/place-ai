@@ -76,7 +76,16 @@ function updateTransport(){for(let id of ['play','next','prev','restart','seek']
 }
 function renderMetrics(root,t,f){root.replaceChildren();let metrics=[['Comparisons',f.metrics.comparisons],['Swaps',f.metrics.swaps],['Writes',f.metrics.writes],['Visits',f.metrics.visits]];for(let [k,v] of metrics){let col=el('div','metric');col.append(el('span','',k),el('strong','',v));root.append(col);}let out=el('div','metric out');out.append(el('span','',f.stepId===t.frames.length-1?'Output':'Current data'),el('strong','',f.stepId===t.frames.length-1?JSON.stringify(t.output):fmt(f.items.map(x=>x.v))));root.append(out);let cx=el('div','metric out');cx.append(el('span','','Time / space complexity'),el('strong','',t.meta.time+' · '+t.meta.space));root.append(cx);}
 function updateAll(){
- if(!traces.length)return;let f=traces[0].frames[indices[0]];$('sceneLabel').textContent=traces[0].meta.name;$('phase').textContent=f.phase;$('eventText').textContent=f.condition?f.condition.expression+' → '+f.condition.result:f.phase;$('message').textContent=f.message;
+ if(!traces.length)return;let f=traces[0].frames[indices[0]];$('sceneLabel').textContent=traces[0].meta.name;$('phase').textContent=f.phase;const key=traces[0].meta.key;
+ let cue=f.condition?f.condition.expression+' → '+f.condition.result:f.phase;
+ if(traces[0].view==='search'){
+   const interval=f.lo>f.hi?'No candidates':'['+f.lo+' … '+f.hi+']';
+   cue='Target '+f.target+' · '+interval;
+ }else if(key==='graph'||key==='dfs'){
+   cue=(key==='dfs'?'Call stack':'Queue')+' · '+(f.frontier?.join(' → ')||'empty');
+ }else if(key==='merge'&&f.op==='append')cue='Temporary buffer · '+f.vars.buffer;
+ $('eventText').textContent=cue;
+ $('scene').setAttribute('aria-label',traces[0].meta.name+'. '+cue+'. '+f.message);$('message').textContent=f.message;
  if(mode==='compare'&&traces.length===2){for(let i=0;i<2;i++){let A=i===0?'A':'B',t=traces[i],frame=t.frames[indices[i]];$('name'+A).textContent=t.meta.name;$('msg'+A).textContent=frame.message;renderMetrics($('metrics'+A),t,frame);$('step'+A).textContent=(indices[i]+1)+' / '+t.frames.length;$('card'+A).classList.toggle('active',inspect===i);}}
  renderInspector();updateTransport();renderCoach();redraw();
 }

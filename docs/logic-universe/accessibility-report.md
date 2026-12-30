@@ -1,0 +1,1 @@
+Canvas now exposes the scene, operation and cue as a text label. Reduced motion checked in Chromium. Keyboard focus, announcement frequency, contrast, zoom and full text equivalents need manual checks.

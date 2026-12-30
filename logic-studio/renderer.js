@@ -130,7 +130,7 @@ function lessonScene(view,f,t){
    let n=a.length,cols=Math.min(n,Math.max(3,Math.floor(W/95))),rows=Math.ceil(n/Math.max(cols,1)),dx=Math.min(112,(W-40)/Math.max(cols,1)),dy=Math.min(100,(H-55)/Math.max(rows,1)),w=Math.max(24,Math.min(60,dx*.56)),h=Math.min(44,dy*.5),p=a.map((it,i)=>({x:W/2+((i%cols)-(Math.min(cols,n-Math.floor(i/cols)*cols)-1)/2)*dx,y:H/2+(Math.floor(i/cols)-(rows-1)/2)*dy}));
    for(let [u,v] of f.links||[]){let A=p[u],B=p[v];if(!A||!B)continue;let vx=B.x-A.x,vy=B.y-A.y,d=Math.max(1,Math.hypot(vx,vy)),ux=vx/d,uy=vy/d,from=[A.x+ux*w*.54,A.y+uy*h*.54],to=[B.x-ux*w*.54,B.y-uy*h*.54];arrow([from[0],from[1]-2], [to[0],to[1]-2],hot(a[u].id)?'#49dfff':'#7c98b6',1.5);if(f.back)arrow([to[0],to[1]+7],[from[0],from[1]+7],'#9a92e8',1.15);}
    a.forEach((it,i)=>tile(it.v,p[i].x,p[i].y,w,h,hot(it.id),false,'Node '+i));
-   text(f.back?'Next and previous pointers':'Directed next pointers',W/2,H-14,12,'#a6b5c5');return true;
+   text(f.vars.previous!==undefined?'prev → '+f.vars.previous+'    current → '+f.vars.current:f.back?'Next and previous pointers':'Directed next pointers',W/2,H-14,12,'#a6b5c5');return true;
  }
  return false;
 }
@@ -161,10 +161,18 @@ function render(canvas,view,f,prev=null,progress=1){
  if(view==='stack'){let p=next[arr.at(-1).id];pill('TOP',p.x+p.s*.5+49,p.y-p.h*.6);arrow([Math.min(W-20,p.x+p.s*.5+25),p.y-p.h*.6],[p.x+p.s*.5+3,p.y-p.h*.6]);}
  if(view==='queue'){let a=next[arr[0].id],b=next[arr.at(-1).id];text('FRONT',a.x,a.y+30,10,'#49dfff');text('REAR',b.x,b.y+30,10,'#ffbc55');}
  if(view==='memory'){let p=f.ptr<arr.length?next[arr[f.ptr].id]:next._past;if(next._past){let q=next._past;rr(q.x-q.s/2,q.y-q.h,q.s,q.h,4,'#15171b','#77818a');text('END',q.x,q.y-q.h/2,10,'#8997a9');text(root.LogicEngine.addr(arr.length),q.x,q.y+24,10,'#a1afc3');}if(p){let ay=Math.max(36,p.y-p.h-p.s*.25-27);pill('p → '+root.LogicEngine.addr(f.ptr),p.x,ay);arrow([p.x,ay+12],[p.x,p.y-p.h-p.s*.25]);}text('Simulated addresses · 4-byte int model',W/2,H-12,11,'#a4adba');}
+ if(f.op==='append'&&f.vars.buffer){
+   const values=f.vars.buffer.slice(1,-1).split(', ');
+   const gap=Math.min(48,(W-24)/values.length);
+   values.forEach((v,i)=>{
+     const x=W/2+(i-(values.length-1)/2)*gap;
+     const last=i===values.length-1;
+     const y=H-30-(last?14*(1-t):0);
+     rr(x-gap*.46,y-12,gap*.92,24,4,last?'#18516a':'#172432','#4189a1');
+     text(v,x,y,Math.min(12,gap*1.4/v.length),'#fff');
+   });
+ }
  if(view==='search'){
-   const range=f.lo>f.hi?'No candidates':'['+f.lo+' … '+f.hi+']';
-   const label='Target '+f.target+'   •   '+range;
-   pill(label,W/2,45);
    // Trace the shrinking interval on a separate scale, even for wrapped rows.
    if(arr.length&&Number.isInteger(f.lo)&&Number.isInteger(f.hi)){
      const span=Math.min(W-36,320),x=(W-span)/2,unit=span/arr.length;

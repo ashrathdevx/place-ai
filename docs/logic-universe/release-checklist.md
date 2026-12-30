@@ -1,0 +1,1 @@
+Keep draft isolated. Verify clean install, complete test/build and export, Docker runner, CSP, browser and accessibility matrix, performance budgets, before/after evidence and preview SHA. No production push. Roll back by retaining main or restoring the last verified host deployment after a release.
