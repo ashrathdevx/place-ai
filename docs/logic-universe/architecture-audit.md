@@ -1,0 +1,3 @@
+## Data path
+The integrated visualizer mounts the Studio template in a shadow root. integration.js selects native scenes or registers lesson-traces.js over the legacy parser and engine. app.js handles user controls, timers and narration. renderer.js paints canvas snapshots. coach.js generates guided text. learning-universe.js manages local learning data. Query parameters can still route to classic views for compatibility.
+The 43 curriculum entries include 21 adapted traces. Native algorithms and adapted traces count different operations. Keep schemas backward compatible, particularly saved indices. The review covered this path only.
