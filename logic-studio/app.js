@@ -13,7 +13,7 @@ const pairs=[['sort','selection','insertion','merge','quick'],['linear','search'
 const option=(v,label)=>{let o=document.createElement('option');o.value=v;o.textContent=label;return o;};
 const el=(name,cls,text)=>{let n=document.createElement(name);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n;};
 function groups(){let root=$('concept');root.replaceChildren();for(let cat of [...new Set(Object.values(C).map(c=>c.category))]){let group=document.createElement('optgroup');group.label=cat;for(let [key,c] of Object.entries(C))if(c.category===cat)group.append(option(key,c.name));root.append(group);}root.value=concept;}
-function showError(error){$('error').textContent=String(error?.message||error);$('error').hidden=false;}
+function showError(error){if(mode!=='code')inputFold.open=true;$('error').textContent=String(error?.message||error);$('error').hidden=false;}
 function clearError(){$('error').hidden=true;}
 function pause(){playing=false;clearTimeout(timer);timer=null;cancelSpeech();updateTransport();}
 function stopPrediction(){pending=null;$('question').hidden=true;$('answers').replaceChildren();$('feedback').textContent='';$('reveal').disabled=true;}
@@ -55,8 +55,57 @@ function rebuild(withIntro=false){
   if(mode!=='code')previousInput[concept]={raw,extra:e};$('whyStep').hidden=true;$('setupEditor').hidden=true;$('setupToggle').setAttribute('aria-expanded','false');updateAll();if(withIntro)intro();return true;
  }catch(e){showError(e);if(traces.length&&((mode==='code'&&traces[0].meta.name==='Custom C++')||(mode!=='code'&&traces[0].meta.key===concept&&traces.length===(mode==='compare'?2:1)))){ $('error').textContent+=' Last valid trace is still shown.';updateAll();}else{traces=[];validConfig=null;currentSource=null;for(let id of ['source','pseudo','variables','history'])$(id).replaceChildren();$('message').textContent='Enter valid data to create an execution trace.';$('nextText').textContent='Fix the input, then run.';$('runtime').textContent='No current execution.';$('condition').hidden=true;$('stepCounter').textContent='No trace';$('operationCount').textContent='';$('seek').max=0;updateTransport();for(let id of ['scene','sceneA','sceneB']){let c=$(id);c.getContext('2d').clearRect(0,0,c.width,c.height);}}return false;}
 }
+// Keep the scene and its playback controls visible. Secondary tools open on demand.
+const tools=el('div','study-tools');
+const editor=$('exampleForm'), inspector=domRoot.querySelector('.right-area');
+const tutor=domRoot.querySelector('.coach-panel');
+const panes=[...inspector.querySelectorAll(':scope > .panel')];
+const tabs=el('div','study-tabs');
+let selected=0;
+function choosePane(i){
+ selected=i;
+ panes.forEach((panel,j)=>{
+   panel.hidden=i!==j;
+   tabs.children[j].setAttribute('aria-pressed',String(i===j));
+ });
+ $('nextAction').hidden=i!==2;
+}
+['Code','Logic','Values','History'].forEach((label,i)=>{
+ const btn=el('button','',label);
+ btn.type='button';btn.onclick=()=>choosePane(i);tabs.append(btn);
+});
+inspector.prepend(tabs);
+choosePane(0);
+const fold=(node,label)=>{
+ const box=el('details','study-fold');
+ const title=el('summary','',label);
+ node.before(box);box.append(title,node);
+ box.addEventListener('toggle',()=>{if(box.open)pause()});
+ return box;
+};
+const inputFold=fold(editor,'Edit example');
+fold(tutor,'Ask the tutor');
+const workspace=$('workspace');
+const showCode=el('button','chip-button','Show code');
+showCode.type='button';
+function showInspector(on){
+ workspace.classList.toggle('simple-view',!on);
+ inspector.hidden=!on;
+ showCode.textContent=on?'Hide code':'Show code';
+ showCode.setAttribute('aria-expanded',String(on));
+ redraw();
+}
+showCode.onclick=()=>{showInspector(inspector.hidden);if(!inspector.hidden&&matchMedia('(max-width:940px)').matches)inspector.scrollIntoView({block:'start'})};
+tools.append(showCode);
+inputFold.before(tools);
+tools.prepend(inputFold);
+showInspector(false);
 function setMode(m){
  if(!['learn','compare','code'].includes(m))return;pause();stopPrediction();if(mode==='code')customDraft=$('customCode').value;mode=m;cinema(false);
+ inputFold.hidden=m==='code';
+ inputFold.open=m==='compare';
+ showInspector(m!=='learn');
+ if(m==='code')choosePane(0);
  surface.dataset.mode=m;for(let b of domRoot.querySelectorAll('.mode-switch button'))b.setAttribute('aria-pressed',String(b.dataset.mode===m));
  $('exampleForm').hidden=m==='code';$('codeForm').hidden=m!=='code';$('singleStage').hidden=m==='compare';$('compareStage').hidden=m!=='compare';$('comparisonOptions').hidden=m!=='compare';$('predict').hidden=m==='compare';$('concept').disabled=m==='code';$('intro').classList.remove('on');if(m==='code'){$('customCode').value=customDraft;rebuild(true);}
  else{if(m==='compare'&&!compatible(concept))concept='sort';setConcept(concept,true);}

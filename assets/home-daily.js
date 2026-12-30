@@ -1,3 +1,35 @@
+import {WORLDS,CONCEPTS,learningStore,conceptStatus,conceptURL,statusLabels,entryURL} from './learning-universe.js';
+
+function practiceList(host){
+ const data=learningStore.read();
+ const section=document.createElement('section');
+ section.className='learn-list';
+ section.innerHTML='<header><h2>Practice by topic</h2><a href="/arena/solve">Solve problems →</a></header><div class="practice-filter"><input type="search" aria-label="Search lessons" placeholder="Search lessons"><select aria-label="Topic group"><option value="">All topics</option></select></div><div class="practice-results"></div><footer><button type="button">Previous</button><span role="status"></span><button type="button">Next</button></footer>';
+ const filter=section.querySelector('select'),search=section.querySelector('input'),rows=section.querySelector('.practice-results');
+ const [prev,next]=section.querySelectorAll('button');
+ let page=0;
+ for(const w of WORLDS)filter.add(new Option(w.label,w.id));
+ function display(){
+   const list=WORLDS.filter(w=>!filter.value||filter.value===w.id).flatMap(w=>w.concepts.map(key=>({key,group:w.label}))).filter(({key,group})=>(CONCEPTS[key][0]+' '+group).toLowerCase().includes(search.value.toLowerCase().trim()));
+   const start=page*6;rows.replaceChildren();
+   for(const {key,group} of list.slice(start,start+6)){
+     const a=document.createElement('a'),name=document.createElement('strong'),category=document.createElement('small'),tag=document.createElement('span');
+     a.href=conceptURL(key);name.textContent=CONCEPTS[key][0];category.textContent=group;
+     tag.dataset.state=conceptStatus(data.progress[key]);tag.textContent=statusLabels[tag.dataset.state];
+     a.append(name,category,tag);rows.append(a);
+   }
+   if(!list.length)rows.textContent='No lessons found. Try another keyword or topic.';
+   section.querySelector('[role=status]').textContent=list.length?(start+1)+'–'+Math.min(start+6,list.length)+' of '+list.length:'0 lessons';
+   prev.disabled=!page;next.disabled=start+6>=list.length;
+ }
+ prev.onclick=()=>{page--;display()};next.onclick=()=>{page++;display()};
+ search.oninput=filter.onchange=()=>{page=0;display()};display();
+ host.querySelector('.daily-drill').after(section);
+ const resume=document.createElement('a'),session=data.sessions[0];
+ resume.href=session?entryURL(session,'resume'):conceptURL('search');
+ resume.textContent=session?'Resume lesson →':'Try binary search →';
+ host.querySelector('.daily-intro').append(resume);
+}
 const drills = [
   ['Binary search','Which half can you discard?','Sorted array: [2, 5, 8, 11, 14, 20, 27]   Target: 20','The first midpoint is 11. Where should you look next?',
     ['Left of 11','Right of 11','Check 11 again'],1,'20 is greater than 11. Every value at or left of the midpoint is at most 11, so none can be the target.',
@@ -107,6 +139,7 @@ export function mountDailyWorkspace(host) {
       '<div class="daily-answers" role="group" aria-labelledby="daily-question">'+answers.map((answer,n)=>'<button type="button" data-answer="'+n+'"><span aria-hidden="true">'+String.fromCharCode(65+n)+'</span>'+answer+'</button>').join('')+'</div>'+
       '<p class="daily-feedback" role="status"></p></section>'+
       noteMarkup;
+    practiceList(host);
     const buttons=[...host.querySelectorAll('[data-answer]')];
     const feedback=host.querySelector('.daily-feedback');
     const finish=()=>{
