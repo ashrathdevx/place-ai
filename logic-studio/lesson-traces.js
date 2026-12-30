@@ -16,7 +16,7 @@ const S={
  'object-lifetime':spec('lifetime','Foundations',['Follow object lifetime','Block-local lifetime ends at scope exit; a dynamic object must be released by its owner.','Never dereference a pointer after the object is released.'],d=>['int* p = nullptr;','{ int local = '+d.a[0]+';','  p = new int('+d.a[1]+');','} // local lifetime ends','delete p; p = nullptr;'],['START without live objects','CREATE local object','ALLOCATE dynamic object','EXIT block','RELEASE dynamic object'],f=>f.label==='Insert'?(f.active[0]===0?1:2):at({Ready:0,Remove:3,Done:4},f)),
  'array-insert':spec('sort','Array techniques',['Open a slot','Shift from right to left so unread values are not overwritten.','Allow one additional slot and validate the insertion index.'],d=>[arr(d.a),'int index = '+d.target.index+', value = '+d.target.value+';','a.resize(a.size() + 1);','for (int i = a.size()-1; i > index; --i)','  a[i] = a[i-1];','a[index] = value;'],['INITIALIZE array','SET index and value','EXTEND by one slot','MOVE backwards','SHIFT next value right','WRITE inserted value'],f=>at({Ready:0,Write:4,Done:5},f)),
  'array-delete':spec('sort','Array techniques',['Close the gap','Copy later values one slot left, then remove the final duplicate.','Check that the deletion index exists.'],d=>[arr(d.a),'int index = '+d.target+';','for (int i = index; i+1 < (int)a.size(); ++i)','  a[i] = a[i+1];','a.pop_back();'],['INITIALIZE array','SET index','WALK towards end','SHIFT value left','REMOVE last slot'],f=>at({Ready:0,Write:3,Done:4},f)),
- 'prefix-sum':spec('sort','Array techniques',['Reuse partial totals','Each stored prefix is the sum from index zero through that index.','Use a wide integer for accumulated sums.'],d=>[arr(d.a),'long long sum = 0;','for (int i=0; i<(int)a.size(); ++i) {','  sum += a[i]; a[i] = sum;','}','// a now stores prefix totals.'],['INITIALIZE values','SET running total to zero','ITERATE indices','ADD value and store prefix','END loop','READ prefixes'],f=>at({Ready:0,Accumulate:3,Done:5},f)),
+ 'prefix-sum':spec('sort','Array techniques',['Reuse partial totals','Each stored prefix is the sum from index zero through that index.','Use a wide integer for accumulated sums.'],d=>[arr(d.a),'long long sum = 0;','for (int i=0; i<(int)a.size(); ++i) {','  sum += a[i]; a[i] = sum;','}','// a now stores prefix totals.'],['SET total to zero','FOR each index: add original value, then store total','RETURN prefix totals'],f=>at({Ready:0,Accumulate:3,Done:5},f)),
  'two-pointers':spec('search','Array techniques',['Narrow a sorted array','Increase the left pointer for a small sum, decrease the right pointer for a large sum.','The input must be sorted and the two indices must differ.'],d=>[arr(d.a),'int target = '+d.target+', lo = 0, hi = a.size()-1;','while (lo < hi) {','  int sum = a[lo] + a[hi];','  if (sum == target) return pair{lo,hi};','  if (sum < target) ++lo;','  else --hi;','}','return pair{-1,-1};'],['INITIALIZE sorted input','SET target and pointers','LOOP while pointers differ','COMPUTE pair sum','RETURN matching pair','MOVE left pointer','MOVE right pointer','END loop','RETURN no pair'],f=>f.label==='Narrow'?(f.operation==='raise-low'?5:6):f.label==='Done'?(f.operation==='found'?4:8):at({Ready:1,Compare:3},f)),
  'sliding-window':spec('sort','Array techniques',['Maintain one window','Add the incoming value and subtract the outgoing value to reuse the previous sum.','Only update the best result once the window has k elements.'],d=>[arr(d.a),'int k = '+d.target+'; long long sum=0, best=LLONG_MIN;','for (int i=0; i<(int)a.size(); ++i) {','  sum += a[i]; if (i>=k) sum -= a[i-k];','  if (i>=k-1) best = max(best,sum);','}','return best;'],['INITIALIZE array','SET window size and accumulators','WALK indices','ADD incoming, drop outgoing','UPDATE best full window','END loop','RETURN maximum'],f=>at({Ready:0,Accumulate:3,Done:6},f)),
  kadane:spec('sort','Array techniques',['Best ending here','Extend the current subarray only if its sum helps; otherwise start at the current value.','Use a nonempty subarray even when all values are negative.'],d=>[arr(d.a),'long long ending = 0, best = LLONG_MIN;','for (int x : a) {','  ending = max((long long)x, ending+x);','  best = max(best,ending);','}','return best;'],['INITIALIZE values','SET accumulators','ITERATE values','RESTART or extend current sum','UPDATE global maximum','END loop','RETURN best'],f=>at({Ready:0,Accumulate:3,Done:6},f)),
@@ -64,16 +64,33 @@ export function buildLessonTrace(key,raw,extra=''){
   const state=stateFor(key,f,d,key==='heap-sort'?ids:null);
   let op=swapped?'swap':opMap[f.label]||'visit';
   if(f.label==='Compare')comparisons++;
-  if(f.label==='Write'||f.label==='Accumulate')writes++;
+  // Count modeled storage writes, including equal-value copies.
+  if(typeof f.vars.writes==='number')writes=f.vars.writes;
+  else if(f.label==='Write'||(key==='combinations'&&f.label==='Accumulate')||
+          (key==='array-insert'&&f.label==='Done'))writes++;
+  if(f.label==='Accumulate'&&!['prefix-sum','combinations'].includes(key))op='accumulate';
   if(swapped)swaps++;
   if(f.label==='Visit')visits++;
   const beforeState=previous||state,changedVariables=Object.keys(state.vars).filter(k=>JSON.stringify(beforeState.vars[k])!==JSON.stringify(state.vars[k])).map(k=>({key:k,before:beforeState.vars[k],after:state.vars[k]}));
   let line=s.line(f),prediction=null;
-  if(i>0&&i<legacy.length-1){
+  let pseudoLine=line;
+  if(key==='prefix-sum'){
+    pseudoLine=({Ready:0,Accumulate:1,Done:2})[f.label];
+  }
+  if(key==='kadane'&&f.label==='Accumulate'){
+    const prior=previous.vars.sum;
+    if(typeof prior==='number')prediction={
+      question:'Should we extend the previous range or start here?',
+      options:['Extend','Restart','Either gives the same sum'],
+      answer:prior<0?'Restart':prior===0?'Either gives the same sum':'Extend',
+      explanation:prior===0?'Adding zero leaves the sum unchanged.':'The previous sum is '+prior+'. '+(prior<0?'It would lower the new sum.':'It improves the new sum.')
+    };
+  }
+  if(!prediction&&i>0&&i<legacy.length-1){
     const variable=['sum','best','result','next','row'].find(k=>typeof state.vars[k]==='number');
     if(variable){const answer=state.vars[variable];prediction={question:'What will '+variable+' be after this step?',options:[answer,answer+1,answer-1,answer+2].map(String),answer:String(answer),explanation:f.message};}
   }
-  const result={...state,stepId:i,op,phase:f.label==='Ready'?'Initial state':f.label==='Done'?'Complete':f.label,message:f.message,line,sourceLine:line,pseudoLine:line,beforeState,afterState:state,changedVariables,metrics:{operations:f.count,comparisons,swaps,writes,visits},condition:null,prediction};
+  const result={...state,stepId:i,op,phase:f.label==='Ready'?'Initial state':f.label==='Done'?'Complete':f.label,message:f.message,line,sourceLine:line,pseudoLine,beforeState,afterState:state,changedVariables,metrics:{operations:f.count,comparisons,swaps,writes,visits},condition:null,prediction};
   previous=state;return result;
  });
  const last=legacy.at(-1),output=last.vars.answer??last.vars.best??last.vars.result??(key==='postfix'?last.values[0]:last.message);

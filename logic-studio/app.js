@@ -68,7 +68,7 @@ function renderVariables(f){const root=$('variables');root.replaceChildren();let
  $('condition').hidden=!f.condition;if(f.condition)$('condition').textContent=f.condition.expression+' → '+String(f.condition.result);
 }
 function renderInspector(){let t=activeTrace(),f=current();if(!t||!f)return;$('sourceTitle').textContent=mode==='compare'?'C++ Source · '+(inspect===0?'A':'B'):'C++ Source';$('language').textContent=mode==='code'?'C++ subset · executed':t.meta.lessonTrace?'C++ equivalent · lesson model':'C++ equivalent · mapped trace';if(currentSource!==t){buildCode($('source'),t.source,f.sourceLine,true);buildCode($('pseudo'),t.pseudo,f.pseudoLine,false);currentSource=t;}
- highlightCode($('source'),f.sourceLine);highlightCode($('pseudo'),f.pseudoLine);renderVariables(f);let n=t.frames[indices[inspect]+1];$('nextText').textContent=pending?'Answer the prediction to reveal the next operation.':predict&&mode!=='compare'&&n?.prediction?'A prediction is available. Step forward to answer.':n?n.message:'Execution ended.';$('traceCount').textContent=t.frames.length+' steps';
+ highlightCode($('source'),f.sourceLine);highlightCode($('pseudo'),f.pseudoLine);renderVariables(f);let n=t.frames[indices[inspect]+1];$('nextText').textContent=pending?'Choose an answer or reveal the next step.':predict&&mode!=='compare'&&n?.prediction?'A prediction is available. Step forward to answer.':n?n.message:'Execution ended.';$('traceCount').textContent=t.frames.length+' steps';
  let hist=$('history');hist.replaceChildren();let start=Math.max(0,indices[inspect]-3),end=Math.min(t.frames.length,indices[inspect]+5);for(let i=start;i<end;i++){let b=el('button',i===indices[inspect]?'current':'');b.append(el('span','',String(i+1).padStart(2,'0')),el('span','',t.frames[i].phase));b.addEventListener('click',()=>{pause();stopPrediction();setIndex(inspect,i);});hist.append(b);}
  $('timeComplexity').textContent=t.meta.time;$('spaceComplexity').textContent=t.meta.space;$('lessonDesc').textContent=t.meta.description;
 }
@@ -97,7 +97,15 @@ function setIndex(i,j,announceStep=true){if(!traces[i])return;let k=Math.max(0,M
 function seek(j){pause();stopPrediction();traces.forEach((t,i)=>setIndex(i,j,false));updateAll();}
 function redraw(){if(raf===null)raf=requestAnimationFrame(draw);}
 function draw(now){raf=null;let again=false;traces.forEach((t,i)=>{let canvas=mode==='compare'?$(i===0?'sceneA':'sceneB'):$('scene');if(mode!=='compare'&&i>0)return;let p=reduce?1:Math.max(0,Math.min(1,(now-transition[i])/(680/Math.min(2,speed))));render(canvas,t.view,t.frames[indices[i]],from[i],p);if(p<1)again=true;});if(again)redraw();}
-function ask(n,resume){pause();pending={target:indices[0]+1,question:n.prediction,resume,answered:false};$('question').hidden=false;$('questionText').textContent=n.prediction.question;$('score').textContent=correct+' / '+attempts+' correct';$('feedback').textContent='';$('reveal').disabled=true;$('answers').replaceChildren();let options=n.prediction.options.slice();if(options.length>1){let offset=(pending.target*7)%options.length;options=options.slice(offset).concat(options.slice(0,offset));}for(let val of options){let b=el('button','',val);b.addEventListener('click',()=>{if(!pending||pending.answered)return;pending.answered=true;attempts++;let right=String(val)===String(pending.question.answer);if(right)correct++;for(let x of $('answers').children){x.disabled=true;if(x.textContent===String(pending.question.answer))x.classList.add('correct');}if(!right)b.classList.add('wrong');$('feedback').textContent=(right?'Correct. ':'Not quite. ')+pending.question.explanation;$('score').textContent=correct+' / '+attempts+' correct';$('reveal').disabled=false;});$('answers').append(b);}$('nextText').textContent='Answer the prediction to reveal the next operation.';$('question').scrollIntoView({behavior:reduce?'auto':'smooth',block:'nearest'});}
+function ask(n,resume){pause();pending={target:indices[0]+1,question:n.prediction,resume,answered:false};$('question').hidden=false;$('questionText').textContent=n.prediction.question;$('score').textContent=correct+' / '+attempts+' correct';$('feedback').textContent='';$('reveal').disabled=false;$('answers').replaceChildren();let options=n.prediction.options.slice();if(options.length>1){let offset=(pending.target*7)%options.length;options=options.slice(offset).concat(options.slice(0,offset));}for(let val of options){let b=el('button','',val);b.addEventListener('click',()=>{if(!pending||pending.answered)return;let right=String(val)===String(pending.question.answer);
+if(!pending.attempted){attempts++;if(right)correct++;pending.attempted=true;}
+$('score').textContent=correct+' / '+attempts+' correct on first try';
+if(!right){
+  b.classList.add('wrong');b.disabled=true;
+  $('feedback').textContent='Try another answer or reveal the step.';
+  return;
+}
+pending.answered=true;for(let x of $('answers').children){x.disabled=true;if(x.textContent===String(pending.question.answer))x.classList.add('correct');}$('feedback').textContent='Correct. '+pending.question.explanation;$('reveal').disabled=false;});$('answers').append(b);}$('nextText').textContent='Choose an answer or reveal the next step.';$('question').scrollIntoView({behavior:reduce?'auto':'smooth',block:'nearest'});}
 function advance(auto=false){
  if(!traces.length||pending)return false;
  if(allDone()){pause();return false;}
@@ -110,7 +118,7 @@ $('concept').addEventListener('change',e=>setConcept(e.target.value));$('compare
 for(let b of domRoot.querySelectorAll('.mode-switch button'))b.addEventListener('click',()=>setMode(b.dataset.mode));$('resetCode').addEventListener('click',()=>{$('customCode').value=LogicInterpreter.DEFAULT;});$('supportToggle').addEventListener('click',()=>{$('support').hidden=!$('support').hidden;});
 $('restart').addEventListener('click',()=>{seek(0);intro();});$('prev').addEventListener('click',()=>{pause();stopPrediction();traces.forEach((t,i)=>setIndex(i,indices[i]-1,false));announce();});$('next').addEventListener('click',()=>{pause();advance(false);});$('play').addEventListener('click',play);$('seek').addEventListener('input',e=>seek(Number(e.target.value)));$('speed').addEventListener('change',e=>{speed=Number(e.target.value);if(playing&&!speaking)schedule();});
 $('predict').addEventListener('click',()=>{predict=!predict;$('predict').setAttribute('aria-pressed',String(predict));if(!predict)stopPrediction();renderInspector();});
-$('reveal').addEventListener('click',()=>{if(!pending?.answered)return;let {target,resume}=pending;stopPrediction();setIndex(0,target);if(resume&&!allDone()){playing=true;updateTransport();if(voice)announce(()=>{if(playing)schedule()});else schedule();}else announce();});
+$('reveal').addEventListener('click',()=>{if(!pending)return;let {target,resume}=pending;stopPrediction();setIndex(0,target);if(resume&&!allDone()){playing=true;updateTransport();if(voice)announce(()=>{if(playing)schedule()});else schedule();}else announce();});
 $('voice').addEventListener('click',()=>{if(!('speechSynthesis'in window)){$('voice').textContent='Voice unavailable';$('voice').disabled=true;return;}voice=!voice;$('voice').setAttribute('aria-pressed',String(voice));$('voice').textContent=voice?'▂▅▃ Tutor on':'▂▅▃ Tutor off';if(voice){clearTimeout(timer);announce(()=>{if(playing)schedule()});}else{cancelSpeech();if(playing)schedule();}});
 $('explainStep').addEventListener('click',()=>{pause();$('whyStep').hidden=!$('whyStep').hidden;renderCoach();if(!$('whyStep').hidden&&voice)announce();});
 $('setupToggle').addEventListener('click',()=>{let open=$('setupEditor').hidden;$('setupEditor').hidden=!open;$('setupToggle').setAttribute('aria-expanded',String(open));if(open)setupEditor();});
@@ -152,6 +160,9 @@ if(learning?.entry){
  finally{restoring=false;clock=learning.clock();}
 }else if(learning?.missingEntry)showError('This saved example is not available in this browser.');
 if(prefs?.narration&&'speechSynthesis'in window){voice=true;$('voice').setAttribute('aria-pressed','true');$('voice').textContent='▂▅▃ Tutor on';}
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){pause();if(pending)pending.resume=false;}
+});
 window.addEventListener('pagehide',()=>{pause();clearTimeout(introTimer);if(recognition)try{recognition.abort()}catch{}});
 }
 window.mountLogicStudio=mountLogicStudio;

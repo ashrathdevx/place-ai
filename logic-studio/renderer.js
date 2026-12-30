@@ -161,7 +161,18 @@ function render(canvas,view,f,prev=null,progress=1){
  if(view==='stack'){let p=next[arr.at(-1).id];pill('TOP',p.x+p.s*.5+49,p.y-p.h*.6);arrow([Math.min(W-20,p.x+p.s*.5+25),p.y-p.h*.6],[p.x+p.s*.5+3,p.y-p.h*.6]);}
  if(view==='queue'){let a=next[arr[0].id],b=next[arr.at(-1).id];text('FRONT',a.x,a.y+30,10,'#49dfff');text('REAR',b.x,b.y+30,10,'#ffbc55');}
  if(view==='memory'){let p=f.ptr<arr.length?next[arr[f.ptr].id]:next._past;if(next._past){let q=next._past;rr(q.x-q.s/2,q.y-q.h,q.s,q.h,4,'#15171b','#77818a');text('END',q.x,q.y-q.h/2,10,'#8997a9');text(root.LogicEngine.addr(arr.length),q.x,q.y+24,10,'#a1afc3');}if(p){let ay=Math.max(36,p.y-p.h-p.s*.25-27);pill('p → '+root.LogicEngine.addr(f.ptr),p.x,ay);arrow([p.x,ay+12],[p.x,p.y-p.h-p.s*.25]);}text('Simulated addresses · 4-byte int model',W/2,H-12,11,'#a4adba');}
- if(view==='search')pill('Target: '+f.target,W/2,45);
+ if(view==='search'){
+   const range=f.lo>f.hi?'No candidates':'['+f.lo+' … '+f.hi+']';
+   const label='Target '+f.target+'   •   '+range;
+   pill(label,W/2,45);
+   // Trace the shrinking interval on a separate scale, even for wrapped rows.
+   if(arr.length&&Number.isInteger(f.lo)&&Number.isInteger(f.hi)){
+     const span=Math.min(W-36,320),x=(W-span)/2,unit=span/arr.length;
+     const left=lerp(prev?.lo??f.lo,f.lo,t),right=lerp(prev?.hi??f.hi,f.hi,t);
+     rr(x,64,span,4,2,'#394353');
+     rr(x+left*unit,64,Math.max(0,right-left+1)*unit,4,2,'#64d2ff');
+   }
+ }
  if((f.op==='compare'||f.op==='swap')&&active.length===2&&!next._wrap&&['sort','search','code'].includes(view)){
   let ends=active.map(id=>next[id]).filter(Boolean);if(ends.length===2){let [a,b]=ends,yy=Math.max(44,Math.min(a.y-a.h,b.y-b.h)-33);ctx.save();ctx.shadowBlur=7;ctx.shadowColor='#49dfff';ctx.beginPath();ctx.moveTo(a.x,yy+16);ctx.quadraticCurveTo((a.x+b.x)/2,yy-22,b.x,yy+16);ctx.strokeStyle='#49dfff';ctx.lineWidth=1.8;ctx.stroke();ctx.restore();if(f.op==='swap'){arrow([a.x,yy+8],[a.x,yy+18]);arrow([b.x,yy+8],[b.x,yy+18]);}pill(f.op==='swap'?'SWAP':'COMPARE',(a.x+b.x)/2,yy-15);}
  }
