@@ -20,3 +20,6 @@ Next developer should run the full repository suite on a checkout. Local tests h
 
 ## Release candidate • December 30
 User authorized publication. Added data inspection, step-aware change and hint commands, animated matrix transitions and growth interpolation, reduced-motion and focus treatment. Seven targeted Node tests passed. Chromium used the integrated template locally at 390 and 1280 CSS pixels. Test operations include reset, forward, back and seek to end. Production is the Netlify static edition. Real code grading requires the Docker edition. Review GitHub Actions and Netlify deployment status against the final SHA before treating any older results in this directory as release evidence.
+
+## Simplification release #13
+Backup backup/before-simplify-c483bd7. Production 5c9b234. Chromium at 390 and 1280 px checked Studio and standalone Home/Profile mounts. Seven local tests passed. Hosted binary search and profile controls present. Home module 404 traced to missing static export. Follow-up adds required copy. Verify Practice by topic on hosted Home after deployment. Full browser regression, authenticated streak history and all-topic correctness remain open.
