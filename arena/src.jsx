@@ -547,7 +547,7 @@ function Problem({ slug }) {
         if (window.confirm('Replace your edits with the original buggy starter?')) setDrafts(current => { const next = {...current}; delete next[language]; return next; });
       }}>Reset</button>}
     </div>
-    <Monaco language={language} value={code} size={codeSize} readOnly={!data}
+    <Monaco contestMode={Boolean(contest)} language={language} value={code} size={codeSize} readOnly={!data}
       diagnostic={diagnostic} jump={diagnosticJump}
       onChange={value => { setDraftStatus('Saving draft…'); setDrafts(current => ({...current,[language]:value})); }}/>
   </>;

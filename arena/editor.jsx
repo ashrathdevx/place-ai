@@ -1,3 +1,4 @@
+import { contestClipboard } from './contest-clipboard.js';
 import { useEffect,useRef,useState } from 'react';
 import { activeTheme } from '../assets/theme.js';
 import { classifyProgramPaste, PASTE_WARNING } from './paste-guard.js';
@@ -73,7 +74,7 @@ export function diagnosticLocation(text) {
   return null;
 }
 
-export function Monaco({value,onChange,language,readOnly,size,diagnostic,jump}) {
+export function Monaco({value,onChange,language,readOnly,size,diagnostic,jump,contestMode=false}) {
   const host = useRef(null), editor = useRef(null), models = useRef(new Map()), views = useRef(new Map());
   const latest = useRef(null);
   latest.current = {value,onChange,language,readOnly,size};
@@ -112,6 +113,7 @@ export function Monaco({value,onChange,language,readOnly,size,diagnostic,jump}) 
         configure(monaco);
         syncTheme(monaco);
         editor.current = monaco.editor.create(host.current,{
+          ...(contestMode ? {contextmenu:false,dragAndDrop:false,dropIntoEditor:{enabled:false}} : {}),
           model:null,theme:'place-editor',automaticLayout:true,minimap:{enabled:false},
           ariaLabel:'Solution code',renderLineHighlight:'all',lineNumbers:'on',tabSize:4,
           insertSpaces:true,scrollBeyondLastLine:false,padding:{top:12,bottom:12},
@@ -137,10 +139,11 @@ export function Monaco({value,onChange,language,readOnly,size,diagnostic,jump}) 
           if(latest.current.readOnly||!model)return;
           const text=clipboardEvent?.clipboardData?.getData('text/plain') || model.getValueInRange(range);
           const metadata=classifyProgramPaste(text,latest.current.language);
-          if(!metadata)return;
+          if(!contestMode && !metadata)return;
           const original=model===acceptedModel?acceptedCode:latest.current.value;
           model.setValue(original);
-          warnPaste.current(metadata);
+          if(contestMode) setPasteWarning('Contest mode: pasting is disabled in the solution editor.');
+          else warnPaste.current(metadata);
         });
         setReady(true);
       },() => {});
@@ -195,7 +198,8 @@ export function Monaco({value,onChange,language,readOnly,size,diagnostic,jump}) 
   // Only move focus when explicitly requested by the student.
   },[jump]);
 
-  return <div className="editor-box" onPasteCapture={blockClipboard} style={{'--code-size':size+'px','--code-leading':Math.round(size*22/14)+'px'}}>
+  return <div className="editor-box" onPasteCapture={blockClipboard}
+    {...contestClipboard(contestMode,setPasteWarning)} style={{'--code-size':size+'px','--code-leading':Math.round(size*22/14)+'px'}}>
     <div ref={host} className={ready ? 'monaco-host' : 'monaco-host editor-pending'}/>
     {pasteWarning && <div className="editor-paste-warning"><p role="alert">{pasteWarning}</p>
       <button type="button" className="text-button" onClick={()=>{setPasteWarning('');editor.current?.focus();}} aria-label="Dismiss paste warning">Dismiss</button></div>}
